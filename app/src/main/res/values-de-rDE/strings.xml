@@ -52,8 +52,6 @@
     <string name="misc_header_summary">Was immer sonst von PixelXpert angeboten wird</string>
     <string name="qs_panel_category_title">Schnelleinstellungen</string>
     <string name="qs_panel_category_summary">Helligkeitsregler, Taschenlampe und mehr</string>
-    <string name="theme_customization_category">Themen-Einstellungen</string>
-    <string name="theme_customization_summary">Visuellen Stil und Ikonographie anpassen</string>
     <string name="pm_header">Paketmanager</string>
     <string name="pm_header_summary">Sicherheitsüberprüfungen für apk-Dateien umgehen</string>
     <string name="hotspot_header">Mobiler Hotspot</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">Play/Pause Medien</string>
     <string name="skip_media_next">Medien überspringen</string>
     <string name="skip_media_prev">Medien zurück</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Icon-Pakete</string>
-    <string name="icon_pack_selection_title">Paket auswählen</string>
-    <string name="icon_pack_customization_title">Icons anpassen</string>
-    <string name="menu_more_info">Mehr Info</string>
-    <string name="menu_show_icons">Symbole anzeigen</string>
-    <string name="select_replacement_icon">Ersetzungssymbol auswählen</string>
-    <string name="icon_default">Standard</string>
-    <string name="partially_enabled">(Teilweise aktiviert)</string>
-    <string name="icon_pack_icon_disabled">Deaktiviert</string>
-    <string name="icon_pack_author">von %s</string>
-    <string name="icon_pack_unknown_author">von unbekannter Autor</string>
-    <string name="icon_pack_unknown_name">Unbekanntes Icon-Paket</string>
-    <string name="icon_pack_pack_reset">Reset icons</string>
-    <string name="icon_pack_info">Icon-Pack-Info</string>
-    <string name="no_icon_pack_installed">Kein Icon-Pack installiert</string>
-    <string name="icon_pack_disclaimer_title">Haftungsausschluss</string>
-    <string name="icon_pack_disclaimer_desc">Icon-Pakete werden nicht von PixelXpert entwickelt oder verteilt. Das PixelXpert-Team kann daher keine Icon-Pakete unterstützen. Unterstützung dafür, wie PixelXpert Icon-Pakete behandelt, wird nur den jeweiligen Paketentwicklern zur Verfügung gestellt.\n\nFür Anweisungen, wie man ein Icon Pack kompiliert, lesen Sie bitte die Anleitung hier: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Erweiterte…</string>
     <string name="reboot_bootloader_title">Zum Bootloader Neustarten</string>

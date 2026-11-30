@@ -155,7 +155,28 @@ val statusbar_settings: PrefScreen = PrefScreen(
 							entryValues = R.array.sbc_position_codes,
 						),
 						NavRow(key = "network_settings_header", title = R.string.network_settings_pref, route = "network"),
+						NavRow(key = "netstat_header", title = R.string.netstat_header, route = "network_stat"),
 					),
+				),
+			),
+		),
+		Category(
+			title = R.string.work_clone_profile_header,
+			ignore = true,
+			children = listOf(
+				SwitchPref(
+					key = "StatusbarLongpressAppSwitch",
+					title = R.string.statusbar_long_press_app_switch,
+					default = "false",
+					summaryOn = R.string.general_on,
+					summaryOff = R.string.general_off,
+				),
+				SwitchPref(
+					key = "StatusbarAppSwitchIconEnabled",
+					title = R.string.statusbar_app_switch_icon,
+					default = "false",
+					summaryOn = R.string.general_on,
+					summaryOff = R.string.general_off,
 				),
 			),
 		),

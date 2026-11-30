@@ -52,8 +52,6 @@
     <string name="misc_header_summary">Wat voor aanbiedingen er ook van PixelXpert</string>
     <string name="qs_panel_category_title">Paneel Snelle instellingen</string>
     <string name="qs_panel_category_summary">Helderheid slider, zaklamp niveau en meer</string>
-    <string name="theme_customization_category">Thema\'s</string>
-    <string name="theme_customization_summary">Pas visuele stijl en iconografie aan</string>
     <string name="pm_header">Pakket manager</string>
     <string name="pm_header_summary">Beveiligingscontroles voor apkbestanden omzeilen</string>
     <string name="hotspot_header">Draagbare hotspot</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">Media afspelen/pauzeren</string>
     <string name="skip_media_next">Mediacontrole - Overslaan</string>
     <string name="skip_media_prev">Media controle - Vorige</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Pictogram pakketten</string>
-    <string name="icon_pack_selection_title">Selecteer pakket</string>
-    <string name="icon_pack_customization_title">Pictogrammen aanpassen</string>
-    <string name="menu_more_info">Meer informatie</string>
-    <string name="menu_show_icons">Pictogrammen weergeven</string>
-    <string name="select_replacement_icon">Selecteer vervangend icoon</string>
-    <string name="icon_default">Standaard</string>
-    <string name="partially_enabled">(Gedeeltelijk ingeschakeld)</string>
-    <string name="icon_pack_icon_disabled">Uitgeschakeld</string>
-    <string name="icon_pack_author">door %s</string>
-    <string name="icon_pack_unknown_author">door onbekende auteur</string>
-    <string name="icon_pack_unknown_name">Onbekend pictogrampakket</string>
-    <string name="icon_pack_pack_reset">Reset icons</string>
-    <string name="icon_pack_info">Pictogram pakket info</string>
-    <string name="no_icon_pack_installed">Geen pictogrammenpakket geïnstalleerd</string>
-    <string name="icon_pack_disclaimer_title">Disclaimer</string>
-    <string name="icon_pack_disclaimer_desc">Pictogrampakketten worden niet ontwikkeld of gedistribueerd door PixelXpert. Het PixelXpert-team kan daarom geen ondersteuning bieden voor pictogrampakketten. Ondersteuning voor hoe PixelXpert met pictogrampakketten omgaat, wordt alleen verstrekt aan de desbetreffende pakketontwikkelaars.\n\nVoor instructies over het compileren van een pictogrammenpakket, raadpleeg de gids hier: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Advanced…</string>
     <string name="reboot_bootloader_title">Reboot to Bootloader</string>

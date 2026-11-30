@@ -103,6 +103,24 @@ val lock_screen_prefs: PrefScreen = PrefScreen(
 			),
 		),
 		Category(
+			title = R.string.aod_doze_category,
+			ignore = true,
+			children = listOf(
+				SwitchPref(
+					key = "ForceAODwCharging",
+					title = R.string.force_aod_while_charging_title,
+					summary = R.string.force_aod_while_charging_summary,
+					default = "false",
+				),
+				TextPref(key = "NotificationAODIconLimit", title = R.string.sb_notification_limit),
+				SwitchPref(
+					key = "fingerprintWhileDozing",
+					title = R.string.so_fingerprint_sensor_enabled,
+					default = "true",
+				),
+			),
+		),
+		Category(
 			title = R.string.keyguard_bottom_category,
 			ignore = true,
 			children = listOf(

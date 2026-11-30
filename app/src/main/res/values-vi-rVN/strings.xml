@@ -52,8 +52,6 @@
     <string name="misc_header_summary">Bất kỳ tính năng nào khác được cung cấp bởi PixelXpert</string>
     <string name="qs_panel_category_title">Cài đặt nhanh</string>
     <string name="qs_panel_category_summary">Thanh trượt độ sáng, mức độ đèn pin và nhiều tính năng khác</string>
-    <string name="theme_customization_category">Chủ đề</string>
-    <string name="theme_customization_summary">Tùy chỉnh phong cách trực quan và biểu tượng</string>
     <string name="pm_header">Trình quản lý gói ứng dụng</string>
     <string name="pm_header_summary">Vượt qua các kiểm tra bảo mật cho tệp apk</string>
     <string name="hotspot_header">Điểm phát sóng di động</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">Phát/Dừng đa phương tiện</string>
     <string name="skip_media_next">Điều khiển đa phương tiện - Bỏ qua</string>
     <string name="skip_media_prev">Điều khiển đa phương tiện - Về trước</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Các gói biểu tượng</string>
-    <string name="icon_pack_selection_title">Chọn gói</string>
-    <string name="icon_pack_customization_title">Tùy chỉnh biểu tượng</string>
-    <string name="menu_more_info">Thông tin chi tiết</string>
-    <string name="menu_show_icons">Hiện biểu tượng</string>
-    <string name="select_replacement_icon">Chọn biểu tượng thay thế</string>
-    <string name="icon_default">Mặc định</string>
-    <string name="partially_enabled">(Đã bật một phần)</string>
-    <string name="icon_pack_icon_disabled">Đã vô hiệu hóa</string>
-    <string name="icon_pack_author">bởi %s</string>
-    <string name="icon_pack_unknown_author">của tác giả không rõ</string>
-    <string name="icon_pack_unknown_name">Gói biểu tượng không xác định</string>
-    <string name="icon_pack_pack_reset">Đặt lại biểu tượng</string>
-    <string name="icon_pack_info">Thông tin gói biểu tượng</string>
-    <string name="no_icon_pack_installed">Không có gói biểu tượng nào được cài đặt</string>
-    <string name="icon_pack_disclaimer_title">Tuyên bố miễn trừ trách nhiệm</string>
-    <string name="icon_pack_disclaimer_desc">Gói biểu tượng không được PixelXpert phát triển hoặc phân phối. Do đó, nhóm PixelXpert không thể cung cấp hỗ trợ cho gói biểu tượng. Hỗ trợ về cách PixelXpert xử lý các gói biểu tượng sẽ chỉ được cung cấp cho các nhà phát triển gói tương ứng.\n\nĐể biết hướng dẫn về cách biên dịch gói biểu tượng, vui lòng tham khảo hướng dẫn tại đây: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Nâng cao…</string>
     <string name="reboot_bootloader_title">Khởi động lại vào Bootloader</string>

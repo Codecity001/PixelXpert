@@ -52,8 +52,6 @@
     <string name="misc_header_summary">Qualsiasi altra cosa offerta da PixelXpert</string>
     <string name="qs_panel_category_title">Pannello Quick Settings</string>
     <string name="qs_panel_category_summary">Cursore luminosità, livello torcia e molto altro</string>
-    <string name="theme_customization_category">Temi</string>
-    <string name="theme_customization_summary">Personalizza lo stile visivo e l\'iconografia</string>
     <string name="pm_header">Gestore pacchetti</string>
     <string name="pm_header_summary">Ignora i controlli di sicurezza per i file apk</string>
     <string name="hotspot_header">Hotspot portatile</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">Riproduci/Pausa brano</string>
     <string name="skip_media_next">Controllo multimediale - Salta</string>
     <string name="skip_media_prev">Controllo multimediale - Precedente</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Pacchetti di icone</string>
-    <string name="icon_pack_selection_title">Seleziona pacchetto</string>
-    <string name="icon_pack_customization_title">Personalizza icone</string>
-    <string name="menu_more_info">Ulteriori informazioni</string>
-    <string name="menu_show_icons">Mostra icone</string>
-    <string name="select_replacement_icon">Seleziona icona sostitutiva</string>
-    <string name="icon_default">Predefinito</string>
-    <string name="partially_enabled">(Parzialmente abilitato)</string>
-    <string name="icon_pack_icon_disabled">Disabilitato</string>
-    <string name="icon_pack_author">di %s</string>
-    <string name="icon_pack_unknown_author">di autore sconosciuto</string>
-    <string name="icon_pack_unknown_name">Pacchetto icone sconosciuto</string>
-    <string name="icon_pack_pack_reset">Ripristina icone</string>
-    <string name="icon_pack_info">Informazioni pacchetto icone</string>
-    <string name="no_icon_pack_installed">Nessun pacchetto icone installato</string>
-    <string name="icon_pack_disclaimer_title">Dichiarazione di non responsabilità</string>
-    <string name="icon_pack_disclaimer_desc">I pacchetti di icone non sono sviluppati o distribuiti da PixelXpert. In quanto tale, il team di PixelXpert non è in grado di fornire supporto ai pacchetti di icone. Supporto per quanto riguarda il modo in cui PixelXpert gestisce i pacchetti di icone sarà fornito solo ai rispettivi sviluppatori di pacchetti.\n\nPer istruzioni su come compilare un pacchetto di icone, consultare la guida qui: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Avanzate…</string>
     <string name="reboot_bootloader_title">Riavvia in Bootloader</string>

@@ -477,7 +477,8 @@ private fun visibleBy(store: PrefStore, key: String?): Boolean {
 
 			"pinned_adb_port" -> store.getBoolean("pin_wireless_adb", false)
 
-			"FlatStandbyTime" -> store.getBoolean("SleepOnFlatScreen", false)
+			"FlatStandbyTime", "SleepOnFlatRespectWakeLock" ->
+				store.getBoolean("SleepOnFlatScreen", false)
 
 			"networkStatDLColor", "networkStatULColor" ->
 				store.getBoolean("networkStatsColorful", false)

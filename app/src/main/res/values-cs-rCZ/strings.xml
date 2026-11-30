@@ -52,8 +52,6 @@
     <string name="misc_header_summary">Ať už PixelXpert nabízí cokoli jiného</string>
     <string name="qs_panel_category_title">Panel rychlého nastavení</string>
     <string name="qs_panel_category_summary">Posuvník podsvícení, úroveň podsvícení a další</string>
-    <string name="theme_customization_category">Theming</string>
-    <string name="theme_customization_summary">Přizpůsobit vizuální styl a ikonu</string>
     <string name="pm_header">Správce balíčků</string>
     <string name="pm_header_summary">Vynechat bezpečnostní kontroly souborů apk</string>
     <string name="hotspot_header">Přenosný hotspot</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">Přehrát/Pozastavit média</string>
     <string name="skip_media_next">Řízení médií - přeskočit</string>
     <string name="skip_media_prev">Kontrola médií - Předchozí</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Balíčky ikon</string>
-    <string name="icon_pack_selection_title">Vybrat balíček</string>
-    <string name="icon_pack_customization_title">Přizpůsobit ikony</string>
-    <string name="menu_more_info">Více informací</string>
-    <string name="menu_show_icons">Zobrazit ikony</string>
-    <string name="select_replacement_icon">Vybrat ikonu náhrady</string>
-    <string name="icon_default">Výchozí</string>
-    <string name="partially_enabled">(Částečně povoleno)</string>
-    <string name="icon_pack_icon_disabled">Zakázáno</string>
-    <string name="icon_pack_author">od %s</string>
-    <string name="icon_pack_unknown_author">neznámý autor</string>
-    <string name="icon_pack_unknown_name">Neznámý balíček ikon</string>
-    <string name="icon_pack_pack_reset">Reset icons</string>
-    <string name="icon_pack_info">Informace o balíčku ikon</string>
-    <string name="no_icon_pack_installed">Není nainstalován žádný balíček ikon</string>
-    <string name="icon_pack_disclaimer_title">Odmítnutí odpovědnosti</string>
-    <string name="icon_pack_disclaimer_desc">Balíčky ikon nejsou vyvinuty ani distribuovány PixelXpert. Tým PixelXpert jako takový nemůže poskytnout podporu pro balíčky ikon. Podpora toho, jak bude PixelXpert zpracovávat balíčky ikon pouze příslušným vývojářům balíčků.\n\nPro pokyny, jak zkompilovat balíček ikon, podívejte se prosím na průvodce: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Advanced…</string>
     <string name="reboot_bootloader_title">Reboot to Bootloader</string>

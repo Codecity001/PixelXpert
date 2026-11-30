@@ -59,18 +59,36 @@
     <string name="statusbar_header_summary">That thin bar that shows useful data</string>
     <string name="nav_header">Navigation bar</string>
     <string name="nav_header_summary">Change the way you navigate through apps</string>
+    <string name="notifications_header_title">Sound &amp; notifications</string>
+    <string name="notifications_header_summary">Keep the pings and volume in check</string>
+    <string name="display_header_title">Display</string>
+    <string name="display_header_summary">Bend the screen to your will</string>
+    <string name="gestures_header_title">Gestures &amp; buttons</string>
+    <string name="gestures_header_summary">Make your taps and keys do more</string>
+    <string name="power_header_title">Power &amp; flashlight</string>
+    <string name="power_header_summary">Light up the dark and tweak power</string>
     <string name="dialer_header">Phone &amp; dialer</string>
     <string name="dialer_header_summary">A bit of aid for your phone calls</string>
     <string name="misc_header">Miscellaneous</string>
     <string name="misc_header_summary">Whatever else offered by PixelXpertFork</string>
     <string name="qs_panel_category_title">Quick settings panel</string>
     <string name="qs_panel_category_summary">Brightness slider, flashlight level and more</string>
-    <string name="theme_customization_category">Theming</string>
-    <string name="theme_customization_summary">Customize visual style and iconography</string>
     <string name="pm_header">Package manager</string>
     <string name="pm_header_summary">Bypass security checks for apk files</string>
     <string name="hotspot_header">Portable hotspot</string>
     <string name="hotspot_header_summary">If you\'re into hidden WiFi stuff</string>
+
+    <!--Section titles for reorganized menus-->
+    <string name="aod_doze_category">Always-on display</string>
+    <string name="display_brightness_resolution_category">Brightness &amp; resolution</string>
+    <string name="display_layout_category">Screen &amp; windows</string>
+    <string name="display_capture_category">Screen capture</string>
+    <string name="gestures_screen_wake_category">Screen &amp; ambient gestures</string>
+    <string name="gestures_hardware_torch_category">Flashlight shortcut</string>
+    <string name="power_charging_category">Power &amp; charging</string>
+    <string name="power_flashlight_category">Flashlight</string>
+    <string name="sound_media_category">Sound &amp; media</string>
+    <string name="system_tools_category">System &amp; developer tools</string>
 
     <!-- Hotspot settings-->
     <string name="hotspot_hide_ssid_title">Hide SSID</string>
@@ -471,7 +489,7 @@
     <string name="monitoring_category_title">Monitoring options</string>
     <string name="netstat_header">Network statistics settings</string>
 
-    <string name="string_formatter_manual_body_v3">In addition to the normal text, dynamic variables are also available, like Date, Data usage and Temperature:\n\n$G\&lt;format\&gt; : Gregorian date, based on format*\n$P&lt;format&gt; : Persian date, based on format*\n$Nrx : Total Downloads in specified period ** ***\n$Ntx: Total Uploads in specified period ** ***\n$Nall : Total Traffic in specified period ** ***\n$Nssid : WiFi SSID name (if applicable)\n\n$T\&lt;format\&gt;[interval] : Temperature; \nformat can be b (for battery), c (for CPU), g (for GPU) and s (for skin) \nLastly, there is OPTIONAL number of update interval in seconds (default: 60 seconds)\n\n*for format documentation, search for "Java Date Format"\n**You can specify the statistics period in PixelXpert/Miscellaneous menu/Network Statistics Settings\n***If you replace $N with $Nc you will get with mobile data statistics (e.g. $Ncrx instead of Nrx)</string>
+    <string name="string_formatter_manual_body_v3">In addition to the normal text, dynamic variables are also available, like Date, Data usage and Temperature:\n\n$G\&lt;format\&gt; : Gregorian date, based on format*\n$P&lt;format&gt; : Persian date, based on format*\n$Nrx : Total Downloads in specified period ** ***\n$Ntx: Total Uploads in specified period ** ***\n$Nall : Total Traffic in specified period ** ***\n$Nssid : WiFi SSID name (if applicable)\n\n$T\&lt;format\&gt;[interval] : Temperature; \nformat can be b (for battery), c (for CPU), g (for GPU) and s (for skin) \nLastly, there is OPTIONAL number of update interval in seconds (default: 60 seconds)\n\n*for format documentation, search for "Java Date Format"\n**You can specify the statistics period in PixelXpert/Status bar/Network statistics settings\n***If you replace $N with $Nc you will get with mobile data statistics (e.g. $Ncrx instead of Nrx)</string>
     <string name="update_channel_name">Updates</string>
     <string name="download_channel_name">Downloads</string>
     <string name="assets_download_title">Downloading Files</string>
@@ -576,25 +594,6 @@
     <string name="pause_media">Play/Pause media</string>
     <string name="skip_media_next">Media control - Skip</string>
     <string name="skip_media_prev">Media control - Previous</string>
-
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Icon packs</string>
-    <string name="icon_pack_selection_title">Select pack</string>
-    <string name="icon_pack_customization_title">Customize icons</string>
-    <string name="menu_more_info">More info</string>
-    <string name="menu_show_icons">Show icons</string>
-    <string name="select_replacement_icon">Select replacement icon</string>
-    <string name="icon_default">Default</string>
-    <string name="partially_enabled">(Partially enabled)</string>
-    <string name="icon_pack_icon_disabled">Disabled</string>
-    <string name="icon_pack_author">by %s</string>
-    <string name="icon_pack_unknown_author">by unknown author</string>
-    <string name="icon_pack_unknown_name">Unknown icon pack</string>
-    <string name="icon_pack_pack_reset">Reset icons</string>
-    <string name="icon_pack_info">Icon pack info</string>
-    <string name="no_icon_pack_installed">No icon pack installed</string>
-    <string name="icon_pack_disclaimer_title">Disclaimer</string>
-    <string name="icon_pack_disclaimer_desc">Icon packs are not developed or distributed by PixelXpertFork. As such, the PixelXpertFork team is unable to provide support for icon packs. Support regarding how PixelXpertFork handles icon packs will only be provided to the respective pack developers.\n\nFor instructions on how to compile an icon pack, please refer to the guide here: %s</string>
 
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Advanced…</string>

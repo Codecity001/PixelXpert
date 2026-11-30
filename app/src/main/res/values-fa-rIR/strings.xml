@@ -52,8 +52,6 @@
     <string name="misc_header_summary">هرچیز دیگری که ارائه میشه</string>
     <string name="qs_panel_category_title">پنل تنظیمات سریع</string>
     <string name="qs_panel_category_summary">نوار تنظیم نور، قدرت چراغ قوه و غیره</string>
-    <string name="theme_customization_category">ظواهر</string>
-    <string name="theme_customization_summary"></string>
     <string name="pm_header">مدیریت نرم افزار</string>
     <string name="pm_header_summary">دور زدن امنیت نصب برنامه‌ها</string>
     <string name="hotspot_header">نقطه اتصال</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">پخش/توقف رسانه</string>
     <string name="skip_media_next">کنترل رسانه - رد شوید</string>
     <string name="skip_media_prev">کنترل رسانه - قبلی</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">بسته های آیکون</string>
-    <string name="icon_pack_selection_title">بسته را انتخاب کنید</string>
-    <string name="icon_pack_customization_title">سفارشی کردن آیکون ها</string>
-    <string name="menu_more_info">اطلاعات بیشتر</string>
-    <string name="menu_show_icons">نمایش نمادها</string>
-    <string name="select_replacement_icon">نماد جایگزین را انتخاب کنید</string>
-    <string name="icon_default">پیش فرض</string>
-    <string name="partially_enabled">(تا حدی فعال)</string>
-    <string name="icon_pack_icon_disabled">از کار افتاده است</string>
-    <string name="icon_pack_author">توسط %s</string>
-    <string name="icon_pack_unknown_author">توسط نویسنده ناشناس</string>
-    <string name="icon_pack_unknown_name">بسته نماد ناشناخته</string>
-    <string name="icon_pack_pack_reset">بازنشانی نمادها</string>
-    <string name="icon_pack_info">اطلاعات بسته آیکون</string>
-    <string name="no_icon_pack_installed">هیچ بسته آیکونی نصب نشده است</string>
-    <string name="icon_pack_disclaimer_title">سلب مسئولیت</string>
-    <string name="icon_pack_disclaimer_desc">بسته‌های آیکون توسط PixelXpert توسعه یا توزیع نشده‌اند. به این ترتیب، تیم PixelXpert قادر به ارائه پشتیبانی از بسته‌های آیکون نیست. پشتیبانی در مورد نحوه مدیریت PixelXpert با بسته‌های نماد فقط به توسعه‌دهندگان بسته مربوطه ارائه می‌شود.\n\nبرای دستورالعمل های نحوه کامپایل یک بسته آیکون، لطفاً به راهنمای اینجا مراجعه کنید: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">پیشرفته…</string>
     <string name="reboot_bootloader_title">راه‌اندازی مجدد به بوت‌لودر</string>

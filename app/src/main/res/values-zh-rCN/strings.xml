@@ -52,8 +52,6 @@
     <string name="misc_header_summary">PixelXpert 提供的其他功能</string>
     <string name="qs_panel_category_title">磁贴面板</string>
     <string name="qs_panel_category_summary">亮度滑块，闪光灯级别等更多内容</string>
-    <string name="theme_customization_category">主题</string>
-    <string name="theme_customization_summary">自定义视觉风格和图标</string>
     <string name="pm_header">包管理器</string>
     <string name="pm_header_summary">跳过 APK 文件的安全检查</string>
     <string name="hotspot_header">热点</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">播放/暂停媒体</string>
     <string name="skip_media_next">媒体控制 - 跳过</string>
     <string name="skip_media_prev">媒体控制 - 上一个</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">图标包</string>
-    <string name="icon_pack_selection_title">选择图标包</string>
-    <string name="icon_pack_customization_title">自定义图标</string>
-    <string name="menu_more_info">更多信息</string>
-    <string name="menu_show_icons">显示图标</string>
-    <string name="select_replacement_icon">选择替换图标</string>
-    <string name="icon_default">默认</string>
-    <string name="partially_enabled">(部分启用)</string>
-    <string name="icon_pack_icon_disabled">已禁用</string>
-    <string name="icon_pack_author">作者：%s</string>
-    <string name="icon_pack_unknown_author">未知作者</string>
-    <string name="icon_pack_unknown_name">未知图标包</string>
-    <string name="icon_pack_pack_reset">重置图标</string>
-    <string name="icon_pack_info">图标包信息</string>
-    <string name="no_icon_pack_installed">没有已安装的图标包</string>
-    <string name="icon_pack_disclaimer_title">免责声明</string>
-    <string name="icon_pack_disclaimer_desc">图标包不是由 PixelXpert 开发或分发的。因此，PixelXpert 团队无法为图标包提供支持。有关 PixelXpert 如何处理图标包的支持将仅提供给相应的包开发人员。\n\n关于如何编译图标包的说明，请参阅这里的指南： %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">高级…</string>
     <string name="reboot_bootloader_title">重启到 BootLoader</string>

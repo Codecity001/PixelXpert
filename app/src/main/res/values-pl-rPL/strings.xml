@@ -52,8 +52,6 @@
     <string name="misc_header_summary">Cokolwiek innego oferowanego przez PixelXpert</string>
     <string name="qs_panel_category_title">Panel szybkich ustawień</string>
     <string name="qs_panel_category_summary">Suwak jasności, poziom latarki i więcej</string>
-    <string name="theme_customization_category">Tematy</string>
-    <string name="theme_customization_summary">Dostosuj styl wizualny i ikonę</string>
     <string name="pm_header">Menedżer pakietów</string>
     <string name="pm_header_summary">Pomiń sprawdzanie bezpieczeństwa plików apk</string>
     <string name="hotspot_header">Przenośny punkt dostępu</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">Odtwórz/Zatrzymaj media</string>
     <string name="skip_media_next">Kontrola mediów - Pomiń</string>
     <string name="skip_media_prev">Kontrola mediów - Poprzednia</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Pakiety ikon</string>
-    <string name="icon_pack_selection_title">Wybierz paczkę</string>
-    <string name="icon_pack_customization_title">Dostosuj ikony</string>
-    <string name="menu_more_info">Więcej informacji</string>
-    <string name="menu_show_icons">Pokaż ikony</string>
-    <string name="select_replacement_icon">Wybierz ikonę zamiany</string>
-    <string name="icon_default">Domyślny</string>
-    <string name="partially_enabled">(Częściowo włączone)</string>
-    <string name="icon_pack_icon_disabled">Wyłączone</string>
-    <string name="icon_pack_author">przez %s</string>
-    <string name="icon_pack_unknown_author">przez nieznanego autora</string>
-    <string name="icon_pack_unknown_name">Nieznany pakiet ikon</string>
-    <string name="icon_pack_pack_reset">Reset icons</string>
-    <string name="icon_pack_info">Informacje o pakiecie ikon</string>
-    <string name="no_icon_pack_installed">Nie zainstalowano paczki ikon</string>
-    <string name="icon_pack_disclaimer_title">Zastrzeżenie</string>
-    <string name="icon_pack_disclaimer_desc">Pakiety ikon nie są tworzone ani dystrybuowane przez PixelXpert. Jako takie, zespół PixelXpert nie jest w stanie zapewnić wsparcia dla pakietów ikon. Obsługa obsługi pakietów ikon PixelXpert będzie dostarczana tylko odpowiednim programistom pakietów.\n\nAby uzyskać instrukcje jak skompilować pakiet ikon, zapoznaj się z przewodnikiem tutaj: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Advanced…</string>
     <string name="reboot_bootloader_title">Reboot to Bootloader</string>

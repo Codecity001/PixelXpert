@@ -52,8 +52,6 @@
     <string name="misc_header_summary">PixelXpert提供的更多選項</string>
     <string name="qs_panel_category_title">方塊面板</string>
     <string name="qs_panel_category_summary">狀態列亮度滑桿、手電筒亮度...等</string>
-    <string name="theme_customization_category">主題化</string>
-    <string name="theme_customization_summary">自訂視覺風格和圖示</string>
     <string name="pm_header">包管理器</string>
     <string name="pm_header_summary">繞過APK安全性檢查</string>
     <string name="hotspot_header">無線基地台</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">播放/暫停 媒體</string>
     <string name="skip_media_next">媒體控制 - 跳過</string>
     <string name="skip_media_prev">媒體控制 - 上一項</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">圖示包</string>
-    <string name="icon_pack_selection_title">選擇圖示包</string>
-    <string name="icon_pack_customization_title">自訂圖示</string>
-    <string name="menu_more_info">更多資訊</string>
-    <string name="menu_show_icons">顯示圖示</string>
-    <string name="select_replacement_icon">選擇替換圖示</string>
-    <string name="icon_default">預設</string>
-    <string name="partially_enabled">(部分啟用)</string>
-    <string name="icon_pack_icon_disabled">已停用</string>
-    <string name="icon_pack_author">作者：%s</string>
-    <string name="icon_pack_unknown_author">未知的作者</string>
-    <string name="icon_pack_unknown_name">未知的圖示包</string>
-    <string name="icon_pack_pack_reset">重設圖示</string>
-    <string name="icon_pack_info">圖示包資訊</string>
-    <string name="no_icon_pack_installed">沒有已安裝的圖示包</string>
-    <string name="icon_pack_disclaimer_title">免責聲明</string>
-    <string name="icon_pack_disclaimer_desc">圖示包不是由 PixelXpert 開發或分發的。因此，PixelXpert 團隊無法為圖示包提供支援。有關 PixelXpert 如何處理圖示包的支援將僅提供給相應的包開發人員。\n\n關於如何編譯圖示包的說明，請參閱這裡的指南： %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">進階…</string>
     <string name="reboot_bootloader_title">重啟到 BootLoader</string>

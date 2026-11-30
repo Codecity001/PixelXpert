@@ -56,18 +56,48 @@ val header_preferences: PrefScreen = PrefScreen(
 			accent = 0xFFFFAEE4,
 			children = listOf(
 				MainTile(
-					key = "theming_header",
-					title = R.string.theme_customization_category,
-					summary = R.string.theme_customization_summary,
-					route = "theming",
-					icon = R.drawable.ic_settings_themes,
+					key = "notifications_header",
+					title = R.string.notifications_header_title,
+					summary = R.string.notifications_header_summary,
+					route = "notifications",
+					icon = R.drawable.ic_settings_notifications,
 					ignore = true,
 				),
 			),
 		),
 		Category(
 			title = 0,
-			accent = 0xFF81DA88,
+			accent = 0xFFFFB683,
+			children = listOf(
+				MainTile(
+					key = "display_header",
+					title = R.string.display_header_title,
+					summary = R.string.display_header_summary,
+					route = "display",
+					icon = R.drawable.ic_settings_display,
+					ignore = true,
+				),
+				MainTile(
+					key = "power_header",
+					title = R.string.power_header_title,
+					summary = R.string.power_header_summary,
+					route = "power",
+					icon = R.drawable.ic_settings_power,
+					ignore = true,
+				),
+				MainTile(
+					key = "gestures_header",
+					title = R.string.gestures_header_title,
+					summary = R.string.gestures_header_summary,
+					route = "gestures",
+					icon = R.drawable.ic_settings_gestures,
+					ignore = true,
+				),
+			),
+		),
+		Category(
+			title = 0,
+			accent = 0xFF67D4FF,
 			children = listOf(
 				MainTile(
 					key = "dialer_header",
@@ -85,12 +115,6 @@ val header_preferences: PrefScreen = PrefScreen(
 					icon = R.drawable.ic_settings_wifi_hotspot,
 					ignore = true,
 				),
-			),
-		),
-		Category(
-			title = 0,
-			accent = 0xFFFFB683,
-			children = listOf(
 				MainTile(
 					key = "pm_header",
 					title = R.string.pm_header,
@@ -99,6 +123,12 @@ val header_preferences: PrefScreen = PrefScreen(
 					icon = R.drawable.ic_settings_package_manager,
 					ignore = true,
 				),
+			),
+		),
+		Category(
+			title = 0,
+			accent = 0xFFC7C7C7,
+			children = listOf(
 				MainTile(
 					key = "misc_header",
 					title = R.string.misc_header,

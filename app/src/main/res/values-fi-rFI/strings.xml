@@ -52,8 +52,6 @@
     <string name="misc_header_summary">Mitä tahansa PixelXpertin tarjoamaa muuta</string>
     <string name="qs_panel_category_title">Pika-asetuspaneeli</string>
     <string name="qs_panel_category_summary">Kirkkauden liukusäädintä, taskulampun taso ja paljon muuta</string>
-    <string name="theme_customization_category">Theming</string>
-    <string name="theme_customization_summary">Mukauta visuaalista tyyliä ja ikonografiaa</string>
     <string name="pm_header">Paketin johtaja</string>
     <string name="pm_header_summary">Ohita apk-tiedostojen turvatarkastukset</string>
     <string name="hotspot_header">Kannettava hotspot</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">Toista/Keskeytä media</string>
     <string name="skip_media_next">Median hallinta - Ohita</string>
     <string name="skip_media_prev">Median hallinta - Edellinen</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Kuvakkeen paketit</string>
-    <string name="icon_pack_selection_title">Valitse paketti</string>
-    <string name="icon_pack_customization_title">Muokkaa kuvakkeita</string>
-    <string name="menu_more_info">Lisää tietoja</string>
-    <string name="menu_show_icons">Näytä kuvakkeet</string>
-    <string name="select_replacement_icon">Valitse korvaavan kuvake</string>
-    <string name="icon_default">Oletus</string>
-    <string name="partially_enabled">(Osittain käytössä)</string>
-    <string name="icon_pack_icon_disabled">Pois Käytöstä</string>
-    <string name="icon_pack_author">esittäjä %s</string>
-    <string name="icon_pack_unknown_author">tuntemattoman tekijän mukaan</string>
-    <string name="icon_pack_unknown_name">Tuntematon kuvakepaketti</string>
-    <string name="icon_pack_pack_reset">Reset icons</string>
-    <string name="icon_pack_info">Kuvakkeen tiedot</string>
-    <string name="no_icon_pack_installed">Kuvakepakettia ei ole asennettu</string>
-    <string name="icon_pack_disclaimer_title">Vastuuvapauslauseke</string>
-    <string name="icon_pack_disclaimer_desc">Kuvakepaketit eivät ole PixelXpertin kehittämiä tai jakamia. Näin ollen PixelXpert-tiimi ei pysty tarjoamaan tukea kuvakepaketeille. Tuki siitä, miten PixelXpert käsittelee kuvakepaketteja toimitetaan vain vastaaville pakettikehittäjille.\n\nOhjeet kuvakepaketin kokoamiseen, ole hyvä ja katso opas tästä: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Advanced…</string>
     <string name="reboot_bootloader_title">Reboot to Bootloader</string>

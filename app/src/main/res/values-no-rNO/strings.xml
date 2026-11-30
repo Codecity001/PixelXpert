@@ -52,8 +52,6 @@
     <string name="misc_header_summary">Uansett hva PixelXpert tilbyr</string>
     <string name="qs_panel_category_title">Hurtiginnstillingspanel</string>
     <string name="qs_panel_category_summary">Lysstyrke skyveknappe, lysnivå og mer</string>
-    <string name="theme_customization_category">Tema</string>
-    <string name="theme_customization_summary">Tilpass visuell stil og ikonografi</string>
     <string name="pm_header">Pakkeansvarlig</string>
     <string name="pm_header_summary">Omgå sikkerhetskontroller for apefiler</string>
     <string name="hotspot_header">Bærbar hotspot</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">Spill av/Pause media</string>
     <string name="skip_media_next">Media kontroll - Hopp over</string>
     <string name="skip_media_prev">Mediekontroll - Forrige</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Ikon pakker</string>
-    <string name="icon_pack_selection_title">Velg pakke</string>
-    <string name="icon_pack_customization_title">Tilpass ikoner</string>
-    <string name="menu_more_info">Mer info</string>
-    <string name="menu_show_icons">Vis ikoner</string>
-    <string name="select_replacement_icon">Velg ikon for utskifting</string>
-    <string name="icon_default">Standard</string>
-    <string name="partially_enabled">(Dette er aktivert)</string>
-    <string name="icon_pack_icon_disabled">Deaktivert</string>
-    <string name="icon_pack_author">av %s</string>
-    <string name="icon_pack_unknown_author">av ukjent forfatter</string>
-    <string name="icon_pack_unknown_name">Ukjent ikonpakke</string>
-    <string name="icon_pack_pack_reset">Reset icons</string>
-    <string name="icon_pack_info">Informasjon om ikonpakke</string>
-    <string name="no_icon_pack_installed">Ingen ikon-pakke installert</string>
-    <string name="icon_pack_disclaimer_title">Ansvarsfraksjon</string>
-    <string name="icon_pack_disclaimer_desc">Icon packs are not developed or distributed by PixelXpert. As such, the PixelXpert team is unable to provide support for icon packs. Support regarding how PixelXpert handles icon packs will only be provided to the respective pack developers.\n\nFor instructions on how to compile an icon pack, please refer to the guide here: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Advanced…</string>
     <string name="reboot_bootloader_title">Reboot to Bootloader</string>
