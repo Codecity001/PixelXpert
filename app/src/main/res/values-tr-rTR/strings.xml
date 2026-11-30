@@ -52,8 +52,6 @@
     <string name="misc_header_summary">PixelXpert tarafından sunulan diğer her şey</string>
     <string name="qs_panel_category_title">Hızlı ayarlar paneli</string>
     <string name="qs_panel_category_summary">Parlaklık kaydırıcısı, el feneri seviyesi ve daha fazlası</string>
-    <string name="theme_customization_category">Temalandırma</string>
-    <string name="theme_customization_summary">Görsel stili ve ikonografiyi özelleştirin</string>
     <string name="pm_header">Paket yöneticisi</string>
     <string name="pm_header_summary">APK dosyaları için güvenlik kontrollerini atlayın</string>
     <string name="hotspot_header">Taşınabilir hotspot</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">Medyayı oynat/duraklat</string>
     <string name="skip_media_next">Medya kontrolü - Sonraki</string>
     <string name="skip_media_prev">Medya kontrolü - Önceki</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Simge paketleri</string>
-    <string name="icon_pack_selection_title">Paket seç</string>
-    <string name="icon_pack_customization_title">Simgeleri özelleştir</string>
-    <string name="menu_more_info">Daha fazla bilgi</string>
-    <string name="menu_show_icons">Simgeleri göster</string>
-    <string name="select_replacement_icon">Değiştirilecek simgeyi seç</string>
-    <string name="icon_default">Varsayılan</string>
-    <string name="partially_enabled">(Kısmen etkin)</string>
-    <string name="icon_pack_icon_disabled">Devre dışı</string>
-    <string name="icon_pack_author">%s tarafından</string>
-    <string name="icon_pack_unknown_author">bilinmeyen yazar tarafından</string>
-    <string name="icon_pack_unknown_name">Bilinmeyen simge paketi</string>
-    <string name="icon_pack_pack_reset">Simgeleri sıfırla</string>
-    <string name="icon_pack_info">Simge paketi bilgisi</string>
-    <string name="no_icon_pack_installed">Yüklü simge paketi yok</string>
-    <string name="icon_pack_disclaimer_title">Sorumluluk Reddi</string>
-    <string name="icon_pack_disclaimer_desc">Simge paketleri PixelXpert tarafından geliştirilmez veya dağıtılmaz. Bu nedenle, PixelXpert ekibi simge paketleri için destek sağlayamaz. PixelXpert\'in simge paketlerini nasıl ele aldığına ilişkin destek yalnızca ilgili paket geliştiricilerine sağlanacaktır.\n\nBir simge paketinin nasıl derleneceğine ilişkin talimatlar için lütfen buradaki kılavuza bakın: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Gelişmiş…</string>
     <string name="reboot_bootloader_title">Bootloader\'a yeniden başlat</string>

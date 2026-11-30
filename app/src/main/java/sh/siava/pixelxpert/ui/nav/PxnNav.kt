@@ -62,7 +62,6 @@ import sh.siava.pixelxpert.theme.LocalPxnMotionScheme
 import sh.siava.pixelxpert.theme.PxnMotionScheme
 import sh.siava.pixelxpert.ui.debug.HookAuditScreen
 import sh.siava.pixelxpert.ui.hooks.HooksScreen
-import sh.siava.pixelxpert.ui.iconpack.IconPackScreen
 import sh.siava.pixelxpert.ui.prefs.GestureNavIndicators
 import sh.siava.pixelxpert.ui.prefs.PrefScreenContent
 import sh.siava.pixelxpert.ui.prefs.PullDownIndicator
@@ -94,14 +93,6 @@ sealed interface Route : NavKey {
 
 	@Serializable
 	data object Search : Route
-
-	/**
-	 * A dedicated key rather than a [Pref] because the screen has no
-	 * preference XML of its own: it is two tabs of list over `IconPackUtil`,
-	 * written by hand as `ui/iconpack/IconPackScreen.kt`.
-	 */
-	@Serializable
-	data object IconPack : Route
 
 	/**
 	 * Bottom-navigation tabs. Distinct keys rather than [Unported] so each can
@@ -138,7 +129,6 @@ private data class TabSpec(val key: Route, val title: Int, val selectedIcon: Int
  * XML, so `routeToScreenKey` cannot name them.
  */
 private val bespokeRoutes: Map<String, NavKey> = mapOf(
-	"icon_pack" to Route.IconPack,
 	// Settings' "Check for updates" row points at the update screen the
 	// bottom nav also reaches - and there is no `update_prefs` preference XML
 	// for routeToScreenKey to map to, so without this entry it falls through
@@ -380,7 +370,6 @@ fun PxnNav(startRoute: Route? = null) {
 		is Route.Pref -> current.title
 		is Route.Unported -> current.title
 		is Route.Search -> R.string.searchpreference_title
-		is Route.IconPack -> R.string.icon_packs_title
 		is Route.Update -> R.string.navigation_update
 		is Route.Hooks -> R.string.navigation_hooks
 		is Route.Settings -> R.string.navigation_settings
@@ -526,7 +515,6 @@ fun PxnNav(startRoute: Route? = null) {
 						}
 					}
 					entry<Route.Unported> { key -> NavScene { MissingScreen(key.route) } }
-					entry<Route.IconPack> { NavScene { IconPackScreen() } }
 					entry<Route.Search> {
 						NavScene {
 							SearchScreen(

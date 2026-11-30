@@ -52,8 +52,6 @@
     <string name="misc_header_summary">Що ще пропонує PixelXpert</string>
     <string name="qs_panel_category_title">Панель швидких налаштувань</string>
     <string name="qs_panel_category_summary">Повзунок яскравості, рівень ліхтарика тощо</string>
-    <string name="theme_customization_category">Пофарбування</string>
-    <string name="theme_customization_summary">Налаштуйте візуальний стиль та значкографію</string>
     <string name="pm_header">Менеджер пакетів</string>
     <string name="pm_header_summary">Обхід перевірок безпеки для apk-файлів</string>
     <string name="hotspot_header">Портативна точка доступу</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">Відтворення/Павза медіа</string>
     <string name="skip_media_next">Управління медіа - Пропустити</string>
     <string name="skip_media_prev">Управління медіа - Попереднє</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Набори значків</string>
-    <string name="icon_pack_selection_title">Виберіть набір</string>
-    <string name="icon_pack_customization_title">Персоналізація значків</string>
-    <string name="menu_more_info">Детальніше</string>
-    <string name="menu_show_icons">Показати значки</string>
-    <string name="select_replacement_icon">Виберіть значок для заміни</string>
-    <string name="icon_default">Типово</string>
-    <string name="partially_enabled">(Частково ввімкнено)</string>
-    <string name="icon_pack_icon_disabled">Вимкнено</string>
-    <string name="icon_pack_author">%s</string>
-    <string name="icon_pack_unknown_author">невідомий автор</string>
-    <string name="icon_pack_unknown_name">Невідомий набір значків</string>
-    <string name="icon_pack_pack_reset">Скинути значки</string>
-    <string name="icon_pack_info">Інформація про набір значків</string>
-    <string name="no_icon_pack_installed">Пакет значків не встановлено</string>
-    <string name="icon_pack_disclaimer_title">Відмова від відповідальності</string>
-    <string name="icon_pack_disclaimer_desc">PixelXpert не розробляє і не розповсюджує наборів значків. Таким чином, команда PixelXpert не може надавати підтримку щодо цих наборів. Підтримка щодо того, як PixelXpert працює з пакетами значків, надається лише розробникам відповідних пакетів.\n\nДля отримання інструкцій щодо компіляції пакета значків, зверніться до посібника тут: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Advanced…</string>
     <string name="reboot_bootloader_title">Reboot to Bootloader</string>

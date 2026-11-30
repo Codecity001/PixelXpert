@@ -52,8 +52,6 @@
     <string name="misc_header_summary">PixelXpert が提供するその他の機能</string>
     <string name="qs_panel_category_title">クイック設定パネル</string>
     <string name="qs_panel_category_summary">明るさスライダー、懐中電灯のレベルなど</string>
-    <string name="theme_customization_category">テーマ</string>
-    <string name="theme_customization_summary">外観のスタイルやアイコンのデザインをカスタマイズ</string>
     <string name="pm_header">パッケージマネージャー</string>
     <string name="pm_header_summary">APKファイルのセキュリティチェックをバイパスする</string>
     <string name="hotspot_header">Wi-Fi アクセスポイント</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">メディアの再生/一時停止</string>
     <string name="skip_media_next">再生中のメディアをスキップ</string>
     <string name="skip_media_prev">前のメディアに戻る</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">アイコンパック</string>
-    <string name="icon_pack_selection_title">パックを選択</string>
-    <string name="icon_pack_customization_title">アイコンをカスタマイズ</string>
-    <string name="menu_more_info">詳細情報</string>
-    <string name="menu_show_icons">アイコンを表示</string>
-    <string name="select_replacement_icon">置換アイコンを選択</string>
-    <string name="icon_default">デフォルト</string>
-    <string name="partially_enabled">(部分的に有効)</string>
-    <string name="icon_pack_icon_disabled">無効</string>
-    <string name="icon_pack_author">作成者： %s</string>
-    <string name="icon_pack_unknown_author">不明な作者による</string>
-    <string name="icon_pack_unknown_name">不明なアイコンパック</string>
-    <string name="icon_pack_pack_reset">Reset icons</string>
-    <string name="icon_pack_info">アイコンパック情報</string>
-    <string name="no_icon_pack_installed">アイコンパックがインストールされていません</string>
-    <string name="icon_pack_disclaimer_title">免責事項</string>
-    <string name="icon_pack_disclaimer_desc">アイコンパックはPixelXpertによって開発または配布されていないため、PixelXpertチームはアイコンパックのサポートを提供できません。 PixelXpert がアイコンパックを処理する方法に関するサポートは、それぞれのパック開発者にのみ提供されます。\n\nアイコンパックのコンパイル方法については、こちらのガイドを参照してください: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">高度な…</string>
     <string name="reboot_bootloader_title">ブートローダーへ再起動</string>

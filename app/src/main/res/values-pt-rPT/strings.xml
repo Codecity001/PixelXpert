@@ -52,8 +52,6 @@
     <string name="misc_header_summary">Tudo o mais oferecido pelo PixelXpert</string>
     <string name="qs_panel_category_title">Definições Rápidas</string>
     <string name="qs_panel_category_summary">Slider de brilho, nível de lanterna e mais</string>
-    <string name="theme_customization_category">Temas</string>
-    <string name="theme_customization_summary">Personalizar estilos visuais e iconografia</string>
     <string name="pm_header">Gestor de apps</string>
     <string name="pm_header_summary">Ignorar verificações de segurança para arquivos apk</string>
     <string name="hotspot_header">PA Móvel</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">Reproduzir/pausar mídia</string>
     <string name="skip_media_next">Saltar mídia</string>
     <string name="skip_media_prev">Mídia Anterior</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Pacotes de ícones</string>
-    <string name="icon_pack_selection_title">Selecionar pacote</string>
-    <string name="icon_pack_customization_title">Personalizar ícones</string>
-    <string name="menu_more_info">Mais informações</string>
-    <string name="menu_show_icons">Mostrar ícones</string>
-    <string name="select_replacement_icon">Selecionar ícone de substituição</string>
-    <string name="icon_default">Padrão</string>
-    <string name="partially_enabled">(Parcialmente ativado)</string>
-    <string name="icon_pack_icon_disabled">Desativado</string>
-    <string name="icon_pack_author">por %s</string>
-    <string name="icon_pack_unknown_author">por autor desconhecido</string>
-    <string name="icon_pack_unknown_name">Pacote de ícones desconhecido</string>
-    <string name="icon_pack_pack_reset">Repor ícones</string>
-    <string name="icon_pack_info">Informações do pacote de ícones</string>
-    <string name="no_icon_pack_installed">Nenhum pacote de ícones instalado</string>
-    <string name="icon_pack_disclaimer_title">Aviso legal</string>
-    <string name="icon_pack_disclaimer_desc">Os pacotes de ícones não são desenvolvidos ou distribuídos pela PixelXpert. Portanto, a equipa da PixelXpert não consegue fornecer suporte para os pacotes. O suporte sobre como PixelXpert lida com os pacotes será apenas fornecido aos respectivos criadores do pacote.\n\nPara instruções sobre como compilar um pacote de ícones, consulte o guia aqui: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Avançadas…</string>
     <string name="reboot_bootloader_title">Reiniciar para o bootloader</string>

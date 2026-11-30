@@ -52,8 +52,6 @@
     <string name="misc_header_summary">Orice altceva oferit de PixelXpert</string>
     <string name="qs_panel_category_title">Panoul Setări rapide</string>
     <string name="qs_panel_category_summary">Glisor de luminozitate, nivel lanternă și multe altele</string>
-    <string name="theme_customization_category">Tematică</string>
-    <string name="theme_customization_summary">Personalizează stilul vizual și iconografia</string>
     <string name="pm_header">Manager de pachete</string>
     <string name="pm_header_summary">Omite verificările de securitate pentru fișierele apk</string>
     <string name="hotspot_header">Hotspot portabil</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">Redare/Pauză media</string>
     <string name="skip_media_next">Control media - Omitere</string>
     <string name="skip_media_prev">Control media - Precedent</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Set de pictograme</string>
-    <string name="icon_pack_selection_title">Selectează pachetul</string>
-    <string name="icon_pack_customization_title">Personalizează pictogramele</string>
-    <string name="menu_more_info">Mai multe informații</string>
-    <string name="menu_show_icons">Arată pictogramele</string>
-    <string name="select_replacement_icon">Selectează pictograma de înlocuire</string>
-    <string name="icon_default">Implicită</string>
-    <string name="partially_enabled">(Parțial activat)</string>
-    <string name="icon_pack_icon_disabled">Dezactivat</string>
-    <string name="icon_pack_author">de către %s</string>
-    <string name="icon_pack_unknown_author">de autor necunoscut</string>
-    <string name="icon_pack_unknown_name">Pachet de pictograme necunoscut</string>
-    <string name="icon_pack_pack_reset">Resetare pictograme</string>
-    <string name="icon_pack_info">Informații pachet pictograme</string>
-    <string name="no_icon_pack_installed">Nu este instalat niciun pachet de pictograme</string>
-    <string name="icon_pack_disclaimer_title">Act de renunțare</string>
-    <string name="icon_pack_disclaimer_desc">Pachetele de pictograme nu sunt dezvoltate sau distribuite de PixelXpert. De aceea, echipa PixelXpert nu poate oferi suport pentru pachetele de pictograme. Asistența cu privire la modul în care PixelXpert gestionează pachetele de pictograme va fi furnizată numai dezvoltatorilor de pachete.\n\nPentru instrucțiuni despre cum să compilezi un pachet de pictograme, consultă ghidul de aici: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Avansat…</string>
     <string name="reboot_bootloader_title">Repornire în Bootloader</string>

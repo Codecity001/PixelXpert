@@ -52,8 +52,6 @@
     <string name="misc_header_summary">أي شيء آخر يقدمه PixelXpert</string>
     <string name="qs_panel_category_title">لوحة الإعدادات السريعة</string>
     <string name="qs_panel_category_summary">شريط تمرير السطوع، مستوى الفلاش والمزيد</string>
-    <string name="theme_customization_category">القالب</string>
-    <string name="theme_customization_summary">تخصيص الأسلوب البصري وتصميم الأيقونات</string>
     <string name="pm_header">مدير الحزمة</string>
     <string name="pm_header_summary">تجاوز التحققات الأمنية لملفات apk</string>
     <string name="hotspot_header">نقطة اتصال محمولة</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">تشغيل/إيقاف مؤقت</string>
     <string name="skip_media_next">التحكم في الوسائط - تخطي</string>
     <string name="skip_media_prev">التحكم في الوسائط - السابق</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">حزم الأيقونات</string>
-    <string name="icon_pack_selection_title">اختر حزمة</string>
-    <string name="icon_pack_customization_title">تخصيص الأيقونات</string>
-    <string name="menu_more_info">المزيد من المعلومات</string>
-    <string name="menu_show_icons">إظهار الأيقونات</string>
-    <string name="select_replacement_icon">حدد رمز بديل</string>
-    <string name="icon_default">الافتراضي</string>
-    <string name="partially_enabled">(مفعّل جزئيا)</string>
-    <string name="icon_pack_icon_disabled">معطل</string>
-    <string name="icon_pack_author">بواسطة %s</string>
-    <string name="icon_pack_unknown_author">من قبل مؤلف غير معروف</string>
-    <string name="icon_pack_unknown_name">حزمة أيقونات غير معروفة</string>
-    <string name="icon_pack_pack_reset">Reset icons</string>
-    <string name="icon_pack_info">معلومات حزمة الأيقونات</string>
-    <string name="no_icon_pack_installed">لا توجد حزمة أيقونات مثبتة</string>
-    <string name="icon_pack_disclaimer_title">إخلاء المسؤولية</string>
-    <string name="icon_pack_disclaimer_desc">لا يتم تطوير حزم الأيقونات أو توزيعها من قبل PixelXpert. وعلى هذا النحو، لا يستطيع فريق PixelXpert تقديم الدعم لحزم الأيقونات الدعم فيما يتعلق بكيفية التعامل مع باقات أيقونات PixelXperts سيتم توفيره فقط لمطوري الباقة المعنيين.\n\nللحصول على تعليمات حول كيفية تجميع حزمة الأيقونات ، يرجى الرجوع إلى الدليل هنا: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Advanced…</string>
     <string name="reboot_bootloader_title">Reboot to Bootloader</string>

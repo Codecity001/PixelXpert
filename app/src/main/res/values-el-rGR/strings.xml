@@ -52,8 +52,6 @@
     <string name="misc_header_summary">Ό, τι άλλο προσφέρει η PixelXpert</string>
     <string name="qs_panel_category_title">Πίνακας γρήγορων ρυθμίσεων</string>
     <string name="qs_panel_category_summary">Ρυθμιστικό φωτεινότητας, επίπεδο φακού και πολλά άλλα</string>
-    <string name="theme_customization_category">Θέμα</string>
-    <string name="theme_customization_summary">Προσαρμόστε το οπτικό στυλ και την εικονογραφία</string>
     <string name="pm_header">Διαχειριστής πακέτων</string>
     <string name="pm_header_summary">Παράκαμψη ελέγχων ασφαλείας για αρχεία apk</string>
     <string name="hotspot_header">Φορητό hotspot</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">Αναπαραγωγή/Παύση πολυμέσων</string>
     <string name="skip_media_next">Έλεγχος μέσων - Παράλειψη</string>
     <string name="skip_media_prev">Έλεγχος πολυμέσων - Προηγούμενο</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Πακέτα εικονιδίων</string>
-    <string name="icon_pack_selection_title">Επιλογή πακέτου</string>
-    <string name="icon_pack_customization_title">Προσαρμογή εικονιδίων</string>
-    <string name="menu_more_info">Περισσότερες πληροφορίες</string>
-    <string name="menu_show_icons">Εμφάνιση εικονιδίων</string>
-    <string name="select_replacement_icon">Επιλέξτε εικονίδιο αντικατάστασης</string>
-    <string name="icon_default">Προεπιλογή</string>
-    <string name="partially_enabled">(Μερικώς ενεργοποιημένο)</string>
-    <string name="icon_pack_icon_disabled">Απενεργοποιημένο</string>
-    <string name="icon_pack_author">από %s</string>
-    <string name="icon_pack_unknown_author">από άγνωστο συγγραφέα</string>
-    <string name="icon_pack_unknown_name">Άγνωστο πακέτο εικονιδίων</string>
-    <string name="icon_pack_pack_reset">Reset icons</string>
-    <string name="icon_pack_info">Πληροφορίες πακέτου εικονιδίων</string>
-    <string name="no_icon_pack_installed">Δεν υπάρχει εγκατεστημένο πακέτο εικονιδίων</string>
-    <string name="icon_pack_disclaimer_title">Αποποίηση</string>
-    <string name="icon_pack_disclaimer_desc">Τα πακέτα εικονιδίων δεν αναπτύσσονται ή διανέμονται από την PixelXpert. Ως εκ τούτου, η ομάδα PixelXpert δεν μπορεί να παρέχει υποστήριξη για πακέτα εικονιδίων. Υποστήριξη σχετικά με το πώς η PixelXpert χειρίζεται τα πακέτα εικονιδίων θα παρέχεται μόνο στους αντίστοιχους προγραμματιστές πακέτων.\n\nΓια οδηγίες σχετικά με τον τρόπο σύνταξης ενός πακέτου εικονιδίων, παρακαλούμε ανατρέξτε στον οδηγό εδώ: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Advanced…</string>
     <string name="reboot_bootloader_title">Reboot to Bootloader</string>

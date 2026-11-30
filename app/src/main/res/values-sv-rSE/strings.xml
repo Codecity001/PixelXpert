@@ -52,8 +52,6 @@
     <string name="misc_header_summary">Vad annat som erbjuds av PixelXpert</string>
     <string name="qs_panel_category_title">Panel för snabbinställningar</string>
     <string name="qs_panel_category_summary">Reglage för ljusstyrka, ficklampa och mer</string>
-    <string name="theme_customization_category">Teman</string>
-    <string name="theme_customization_summary">Anpassa visuell stil och ikonografi</string>
     <string name="pm_header">Pakethanterare</string>
     <string name="pm_header_summary">Bypass säkerhetskontroller för apk filer</string>
     <string name="hotspot_header">Bärbar hotspot</string>
@@ -497,24 +495,6 @@
     <string name="pause_media">Spela/Pausa media</string>
     <string name="skip_media_next">Mediakontroll - Hoppa över</string>
     <string name="skip_media_prev">Mediakontroll - Föregående</string>
-    <!-- Icon Packs -->
-    <string name="icon_packs_title">Ikon paket</string>
-    <string name="icon_pack_selection_title">Välj paket</string>
-    <string name="icon_pack_customization_title">Anpassa ikoner</string>
-    <string name="menu_more_info">Mer information</string>
-    <string name="menu_show_icons">Visa ikoner</string>
-    <string name="select_replacement_icon">Välj ersättningsikon</string>
-    <string name="icon_default">Standard</string>
-    <string name="partially_enabled">(Delvis aktiverad)</string>
-    <string name="icon_pack_icon_disabled">Inaktiverad</string>
-    <string name="icon_pack_author">av %s</string>
-    <string name="icon_pack_unknown_author">av okänd författare</string>
-    <string name="icon_pack_unknown_name">Okänt ikonpaket</string>
-    <string name="icon_pack_pack_reset">Reset icons</string>
-    <string name="icon_pack_info">Information om ikonpaket</string>
-    <string name="no_icon_pack_installed">Inget ikonpaket installerat</string>
-    <string name="icon_pack_disclaimer_title">Ansvarsfriskrivning</string>
-    <string name="icon_pack_disclaimer_desc">Ikonpaket utvecklas eller distribueras inte av PixelXpert. Som sådan, PixelXpert laget kan inte ge stöd för ikonpaket. Stöd för hur PixelXpert hanterar ikonpaket kommer endast att tillhandahållas till respektive paketutvecklare.\n\nFör instruktioner om hur man kompilerar ett ikonpaket, se guiden här: %s</string>
     <!--Advanced power options-->
     <string name="advanced_option_button_title">Advanced…</string>
     <string name="reboot_bootloader_title">Reboot to Bootloader</string>
