@@ -1,3 +1,7 @@
+**canary-543**
+- App UI: Reorganize preference menus into Display, Power & flashlight, Sound & notifications, and Gestures & buttons, and remove Icon Packs(credits: PXN)
+- SystemUI: Allow hiding desktop-windowing app handle pill(credits: PXN)
+
 **canary-542**
 - StatusbarGestures: Forward handed-off SceneWindowRootView touch events to mGestureDetector(credits: PXN)
 
