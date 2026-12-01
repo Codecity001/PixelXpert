@@ -793,6 +793,16 @@ object SystemUIInspector {
 			),
 		)
 
+		gesturesItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.systemui.statusbar.policy.KeyguardStateControllerImpl",
+				"notifyKeyguardState",
+				"KeyguardStateControllerImpl#notifyKeyguardState (Cursor Control Keys)",
+				utilized = true,
+			),
+		)
+
 		var edgeBack = InspectionUtils.checkMethod(
 			classLoader,
 			"com.android.systemui.navigationbar.gestural.EdgeBackGestureHandler",
