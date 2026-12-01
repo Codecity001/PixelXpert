@@ -55,6 +55,9 @@ object Constants {
 	/** Screen-off request used by the face-up and pocket gestures. */
 	const val ACTION_SLEEP: String = "$APPLICATION_ID.ACTION_SLEEP"
 
+	/** Flashlight toggle request used by launcher gestures. */
+	const val ACTION_TORCH: String = "$APPLICATION_ID.ACTION_TORCH"
+
 	/**
 	 * App profile switching: the gesture asks for a switch, and the proxy
 	 * answers which profiles are available for the current app.

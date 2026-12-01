@@ -81,6 +81,20 @@ val gestures_prefs: PrefScreen = PrefScreen(
 			),
 		),
 		Category(
+			title = R.string.gestures_homescreen_category,
+			ignore = true,
+			children = listOf(
+				ListPref(
+					key = "homeDoubleTapAction",
+					title = R.string.home_double_tap_action_title,
+					summary = R.string.home_double_tap_action_summary,
+					default = "-1",
+					entries = R.array.home_double_tap_action_titles,
+					entryValues = R.array.home_double_tap_action_codes,
+				),
+			),
+		),
+		Category(
 			title = R.string.while_screen_is_off_title,
 			ignore = true,
 			children = listOf(

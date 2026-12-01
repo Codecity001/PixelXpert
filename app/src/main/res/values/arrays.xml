@@ -88,6 +88,30 @@
 		<item>8</item>
 	</string-array>
 
+	<string-array name="home_double_tap_action_titles">
+		<item>@string/none</item>
+		<item>@string/sleep</item>
+		<item>@string/screenshot</item>
+		<item>@string/toggle_notification</item>
+		<item>@string/expand_qs</item>
+		<item>@string/toggle_one_handed</item>
+		<item>@string/torch</item>
+		<item>@string/camera</item>
+		<item>@string/assistant</item>
+	</string-array>
+
+	<string-array name="home_double_tap_action_codes">
+		<item>-1</item>
+		<item>7</item>
+		<item>1</item>
+		<item>4</item>
+		<item>9</item>
+		<item>5</item>
+		<item>10</item>
+		<item>11</item>
+		<item>12</item>
+	</string-array>
+
     <string-array name="sbc_position_names">
 		<item>@string/clock_default</item>
 		<item>@string/clock_center</item>

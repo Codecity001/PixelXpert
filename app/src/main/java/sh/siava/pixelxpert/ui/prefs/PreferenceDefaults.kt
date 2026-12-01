@@ -143,6 +143,7 @@ val preferenceDefaults: Map<String, String?> = mapOf(
 	"force_volte" to "false",
 	"holdScreenTorchEnabled" to "false",
 	"hotSpotHideSSID" to "false",
+	"homeDoubleTapAction" to "-1",
 	"hotSpotMaxClients" to "0",
 	"hotSpotTimeoutSecs" to "0",
 	"hotspotDisableApproval" to "false",
