@@ -84,6 +84,10 @@
     <string name="display_layout_category">Screen &amp; windows</string>
     <string name="display_capture_category">Screen capture</string>
     <string name="gestures_screen_wake_category">Screen &amp; ambient gestures</string>
+    <string name="gestures_homescreen_category">Pixel Launcher</string>
+    <string name="home_double_tap_action_title">Double-tap home screen</string>
+    <string name="home_double_tap_action_summary">Applies only to Pixel Launcher</string>
+    <string name="expand_qs">Open quick settings</string>
     <string name="gestures_hardware_torch_category">Flashlight shortcut</string>
     <string name="power_charging_category">Power &amp; charging</string>
     <string name="power_flashlight_category">Flashlight</string>

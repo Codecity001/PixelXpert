@@ -81,6 +81,26 @@ object LauncherInspector {
 		)
 
 		launcherItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.launcher3.touch.WorkspaceTouchListener",
+				"onTouch",
+				"WorkspaceTouchListener#onTouch (Home Screen Double Tap)",
+				utilized = true,
+			),
+		)
+
+		launcherItems.add(
+			InspectionUtils.checkField(
+				classLoader,
+				"com.android.launcher3.statemanager.StateManager",
+				"mState",
+				"StateManager#mState (Home Screen Double Tap)",
+				utilized = true,
+			),
+		)
+
+		launcherItems.add(
 			InspectionUtils.checkClass(
 				classLoader,
 				"com.android.launcher3.BaseDraggingActivity",
