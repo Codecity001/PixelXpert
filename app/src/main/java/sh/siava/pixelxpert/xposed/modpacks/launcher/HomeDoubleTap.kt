@@ -2,14 +2,19 @@ package sh.siava.pixelxpert.xposed.modpacks.launcher
 
 import android.content.Context
 import android.content.Intent
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
 import android.provider.MediaStore
 import android.view.GestureDetector
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.View
 import io.github.libxposed.api.XposedModuleInterface
 import sh.siava.pixelxpert.Constants
 import sh.siava.pixelxpert.xposed.XPrefs.Xprefs
 import sh.siava.pixelxpert.xposed.XposedModPack
 import sh.siava.pixelxpert.xposed.annotations.LauncherModPack
+import sh.siava.pixelxpert.xposed.utils.SystemUtils
 import sh.siava.pixelxpert.xposed.utils.reflection.ReflectedClass
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.callMethod
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.callStaticMethod
@@ -39,6 +44,7 @@ class HomeDoubleTap(context: Context) : XposedModPack(context) {
 	private var normalState: Any? = null
 	private var afvClass: Class<*>? = null
 	private var activeListener: Any? = null
+	private var activeView: View? = null
 
 	private val detector by lazy {
 		GestureDetector(
@@ -47,6 +53,7 @@ class HomeDoubleTap(context: Context) : XposedModPack(context) {
 				override fun onDoubleTapEvent(e: MotionEvent): Boolean {
 					if (e.actionMasked != MotionEvent.ACTION_UP) return false
 					if (activeListener?.let(::isHomeIdle) != true) return false
+					triggerHapticFeedback()
 					runAction(doubleTapAction)
 					return true
 				}
@@ -72,8 +79,18 @@ class HomeDoubleTap(context: Context) : XposedModPack(context) {
 				val event = param.args.getOrNull(1) as? MotionEvent ?: return@run
 				if (!isHomeIdle(listener)) return@run
 				activeListener = listener
+				activeView = param.args.getOrNull(0) as? View
 				detector.onTouchEvent(event)
 			}
+	}
+
+	private fun triggerHapticFeedback() {
+		val performed = activeView?.let { view ->
+			view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+		} == true
+		if (!performed) {
+			SystemUtils.vibrate(VibrationEffect.EFFECT_TICK, VibrationAttributes.USAGE_ACCESSIBILITY)
+		}
 	}
 
 	private fun isHomeIdle(listener: Any): Boolean {
