@@ -39,6 +39,13 @@ val nav_prefs: PrefScreen = PrefScreen(
 					summaryOn = R.string.general_on,
 					summaryOff = R.string.general_off,
 				),
+				SwitchPref(
+					key = "RecentClearAllFixedWidth",
+					title = R.string.clear_all_fixed_width_title,
+					default = "false",
+					summaryOn = R.string.general_on,
+					summaryOff = R.string.general_off,
+				),
 			),
 		),
 	),

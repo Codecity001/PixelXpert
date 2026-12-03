@@ -83,6 +83,7 @@ val preferenceDefaults: Map<String, String?> = mapOf(
 	"QSRowQtyL" to "2",
 	"QSSecondaryLabelScaleFactor" to "0",
 	"RecentClearAllReposition" to "false",
+	"RecentClearAllFixedWidth" to "false",
 	"SBCAfterClockColor" to "-1",
 	"SBCAmPmStyle" to "2",
 	"SBCBeforeClockColor" to "-1",
