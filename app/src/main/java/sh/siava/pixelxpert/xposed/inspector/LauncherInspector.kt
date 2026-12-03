@@ -1,6 +1,8 @@
 package sh.siava.pixelxpert.xposed.inspector
 
+import android.view.View
 import sh.siava.pixelxpert.Constants
+import sh.siava.pixelxpert.ui.debug.model.AuditStatus
 import sh.siava.pixelxpert.ui.debug.model.ModuleAuditResult
 import sh.siava.pixelxpert.ui.debug.model.ProcessAuditReport
 import sh.siava.pixelxpert.ui.debug.model.TargetAuditItem
@@ -17,10 +19,95 @@ object LauncherInspector {
 		val launcherItems = mutableListOf<TargetAuditItem>()
 
 		launcherItems.add(
-			InspectionUtils.checkClass(
+			InspectionUtils.checkMethod(
 				classLoader,
 				"com.android.quickstep.views.OverviewActionsView",
-				"OverviewActionsView (Clear All Button)",
+				"onFinishInflate",
+				"OverviewActionsView#onFinishInflate (Clear All Button)",
+				utilized = true,
+			),
+		)
+
+		launcherItems.add(
+			InspectionUtils.checkField(
+				classLoader,
+				"com.android.quickstep.views.OverviewActionsView",
+				"mActionButtons",
+				"OverviewActionsView.mActionButtons (Clear All Button)",
+				utilized = true,
+			),
+		)
+
+		launcherItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.quickstep.views.RecentsView",
+				"dismissAllTasks",
+				"RecentsView#dismissAllTasks (Clear All Button)",
+				paramTypes = arrayOf(View::class.java),
+				utilized = true,
+			),
+		)
+
+		val clearAllFlag = InspectionUtils.checkField(
+			classLoader,
+			"com.android.launcher3.LauncherState",
+			"CLEAR_ALL_BUTTON",
+			"LauncherState.CLEAR_ALL_BUTTON (Clear All Button)",
+			utilized = true,
+		)
+		launcherItems.add(
+			if (clearAllFlag.status == AuditStatus.ABSENT &&
+				InspectionUtils.resolveClass(classLoader, "com.android.launcher3.LauncherState") != null
+			) {
+				TargetAuditItem(
+					name = "LauncherState.CLEAR_ALL_BUTTON (Clear All Button)",
+					target = "com.android.launcher3.LauncherState.CLEAR_ALL_BUTTON",
+					status = AuditStatus.INLINED,
+					detail = "Compile-time constant inlined by R8 (fallback 1 << 4 active)",
+					utilized = false,
+				)
+			} else {
+				clearAllFlag
+			},
+		)
+
+		launcherItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.launcher3.uioverrides.states.OverviewState",
+				"getVisibleElements",
+				"OverviewState#getVisibleElements (Clear All Button)",
+				utilized = true,
+			),
+		)
+
+		launcherItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.launcher3.uioverrides.states.BackgroundAppState",
+				"getVisibleElements",
+				"BackgroundAppState#getVisibleElements (Clear All Button)",
+				utilized = true,
+			),
+		)
+
+		launcherItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.launcher3.uioverrides.states.OverviewModalTaskState",
+				"getVisibleElements",
+				"OverviewModalTaskState#getVisibleElements (Clear All Button)",
+				utilized = true,
+			),
+		)
+
+		launcherItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.quickstep.fallback.RecentsState",
+				"hasClearAllButton",
+				"RecentsState#hasClearAllButton (Clear All Button)",
 				utilized = true,
 			),
 		)
