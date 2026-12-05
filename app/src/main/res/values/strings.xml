@@ -353,6 +353,12 @@
     <string name="hide_app_handle_title">Hide desktop app handle</string>
     <string name="hide_app_handle_summary">Hides the desktop-windowing pill handle drawn at the top of apps</string>
     <string name="clear_all_reposition_title">Add an accessible clear-all button to recents page</string>
+    <string name="clear_all_fixed_width_title">Fixed width for recents buttons</string>
+    <string name="recents_clear_all">Clear all</string>
+    <string name="clear_all_ple_warning_title">Pixel Launcher Enhanced detected</string>
+    <string name="clear_all_ple_warning_body">Pixel Launcher Enhanced is installed on this device. If you use its Recents clear-all button, please disable it there first to avoid duplicate buttons.</string>
+    <string name="clear_all_ple_open_app">Open PLE</string>
+    <string name="clear_all_ple_enable_anyway">Enable</string>
     <string name="force_themed_icons_title">Auto-generate missing themed icons</string>
     <string name="force_themed_icons_summary">Pixel launcher only</string>
     <string name="volume_button_step_title">Volume steps (0 to 100%)</string>

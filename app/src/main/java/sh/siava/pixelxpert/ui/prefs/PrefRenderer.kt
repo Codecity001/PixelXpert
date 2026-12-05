@@ -394,6 +394,8 @@ private fun visibleBy(store: PrefStore, key: String?): Boolean {
 		when (key) {
 			"ForceThemedLauncherIcons" -> !store.getBoolean("DisableThemedIconsPref", false)
 
+			"RecentClearAllFixedWidth" -> store.getBoolean("RecentClearAllReposition", false)
+
 			"TaskbarAsRecents", "taskbarHeightOverride", "TaskbarRadiusOverride" ->
 				store.string("taskBarMode", "0").toInt() == 1
 
@@ -854,6 +856,12 @@ private fun IconChevron() {
 
 // ---------------------------------------------------------------- switch
 
+private const val PLE_PACKAGE = "com.drdisagree.pixellauncherenhanced"
+
+private fun isPleInstalled(context: Context): Boolean = runCatching {
+	context.packageManager.getApplicationInfo(PLE_PACKAGE, 0).enabled
+}.getOrDefault(false)
+
 @Composable
 private fun SwitchItem(node: SwitchPref, store: PrefStore) {
 	val context = LocalContext.current
@@ -882,6 +890,7 @@ private fun SwitchItem(node: SwitchPref, store: PrefStore) {
 	// re-registering the update check now that AutoUpdate has flipped, or
 	// re-arming the periodic NTP query.
 	var iconFlip by remember { mutableStateOf<Boolean?>(null) }
+	var showPleClearAllWarning by remember { mutableStateOf(false) }
 
 	val write = { value: String ->
 		store.write(node, value)
@@ -889,6 +898,14 @@ private fun SwitchItem(node: SwitchPref, store: PrefStore) {
 			"AlternativeThemedAppIcon" -> iconFlip = value == "true"
 			"AutoUpdate" -> UpdateScheduler.scheduleUpdates(context)
 			"SyncNTPTime" -> TimeSyncScheduler.scheduleTimeSync(context)
+		}
+	}
+
+	val onToggle = { newChecked: Boolean ->
+		if (newChecked && node.key == "RecentClearAllReposition" && isPleInstalled(context)) {
+			showPleClearAllWarning = true
+		} else {
+			write(newChecked.toString())
 		}
 	}
 
@@ -901,14 +918,48 @@ private fun SwitchItem(node: SwitchPref, store: PrefStore) {
 		trailingContent = {
 			Switch(
 				checked = checked,
-				onCheckedChange = { write(it.toString()) },
+				onCheckedChange = onToggle,
 				enabled = enabled,
 			)
 		},
 		modifier = Modifier
 			.fillMaxWidth()
-			.clickable(enabled = enabled) { write((!checked).toString()) },
+			.clickable(enabled = enabled) { onToggle(!checked) },
 	)
+
+	if (showPleClearAllWarning) {
+		val pleLaunchIntent = remember(context) {
+			context.packageManager.getLaunchIntentForPackage(PLE_PACKAGE)
+		}
+		AlertDialog(
+			onDismissRequest = { showPleClearAllWarning = false },
+			title = { Text(stringResource(R.string.clear_all_ple_warning_title)) },
+			text = { Text(stringResource(R.string.clear_all_ple_warning_body)) },
+			confirmButton = {
+				TextButton(onClick = {
+					showPleClearAllWarning = false
+					write("true")
+				}) {
+					Text(stringResource(R.string.clear_all_ple_enable_anyway))
+				}
+			},
+			dismissButton = {
+				Row {
+					if (pleLaunchIntent != null) {
+						TextButton(onClick = {
+							showPleClearAllWarning = false
+							runCatching { context.startActivity(pleLaunchIntent) }
+						}) {
+							Text(stringResource(R.string.clear_all_ple_open_app))
+						}
+					}
+					TextButton(onClick = { showPleClearAllWarning = false }) {
+						Text(stringResource(android.R.string.cancel))
+					}
+				}
+			},
+		)
+	}
 
 	if (iconFlip != null) {
 		// setCancelable(false): only OK ends this, so the app is never left
