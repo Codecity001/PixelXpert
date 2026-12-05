@@ -192,14 +192,18 @@ class ScreenOffKeys(context: Context) : XposedModPack(context) {
 				.after("getMaxMultiPressCount")
 				.run { param ->
 					val orig = param.result as? Int ?: 1
+					if (orig >= 2) return@run
+					val hasScreenOnDoublePress = doublePressPowerButtonScreenOn != PHYSICAL_ACTION_DEFAULT &&
+						doublePressPowerButtonScreenOn != PHYSICAL_ACTION_NONE
+					if (!keepsScreenOff(doublePressPowerButtonScreenOff) && !hasScreenOnDoublePress) return@run
 					val screenOff = beganFromNonInteractive(param.thisObject) ?: return@run
-					val action = resolveAction(KEYCODE_CAMERA, !screenOff)
+					val action = resolveAction(KEYCODE_CAMERA, !screenOff, initCamera = false)
 					val waitForDoublePress = if (screenOff) {
 						keepsScreenOff(action)
 					} else {
 						action != PHYSICAL_ACTION_DEFAULT && action != PHYSICAL_ACTION_NONE
 					}
-					if (orig < 2 && waitForDoublePress) {
+					if (waitForDoublePress) {
 						param.result = 2
 					}
 				}
@@ -256,7 +260,7 @@ class ScreenOffKeys(context: Context) : XposedModPack(context) {
 
 						if ((keyCode == KEYCODE_VOLUME_UP || keyCode == KEYCODE_VOLUME_DOWN) &&
 							controlFlashWithVolKeys &&
-							SystemUtils.isFlashOn()
+							SystemUtils.isFlashOn(initCamera = false)
 						) {
 							val handler = getObjectField(param.thisObject, "mHandler") as Handler
 							handleFlashKeys(event, handler)
@@ -341,37 +345,38 @@ class ScreenOffKeys(context: Context) : XposedModPack(context) {
 		SystemUtils.setFlash(true, newLevel, false)
 	}
 
-	private fun resolveAction(keyCode: Int, screenIsOn: Boolean): Int {
-		val flashIsOn = SystemUtils.isFlashOn()
-
-		val action = when (keyCode) {
-			KEYCODE_CAMERA -> {
-				if (doublePressPowerButtonScreenOff == PHYSICAL_ACTION_TORCH && flashIsOn) {
-					PHYSICAL_ACTION_TORCH
-				} else if (screenIsOn) {
-					doublePressPowerButtonScreenOn
-				} else {
-					doublePressPowerButtonScreenOff
-				}
+	private fun resolveAction(keyCode: Int, screenIsOn: Boolean, initCamera: Boolean = true): Int = when (keyCode) {
+		KEYCODE_CAMERA -> {
+			if (screenIsOn &&
+				doublePressPowerButtonScreenOff == PHYSICAL_ACTION_TORCH &&
+				SystemUtils.isFlashOn(initCamera)
+			) {
+				PHYSICAL_ACTION_TORCH
+			} else if (screenIsOn) {
+				doublePressPowerButtonScreenOn
+			} else {
+				doublePressPowerButtonScreenOff
 			}
-
-			KEYCODE_VOLUME_DOWN -> longPressVolumeDownButtonScreenOff
-
-			KEYCODE_VOLUME_UP -> longPressVolumeUpButtonScreenOff
-
-			KEYCODE_POWER -> {
-				if (longPressPowerButtonScreenOff == PHYSICAL_ACTION_TORCH && flashIsOn) {
-					PHYSICAL_ACTION_TORCH
-				} else if (screenIsOn) {
-					longPressPowerButtonScreenOn
-				} else {
-					longPressPowerButtonScreenOff
-				}
-			}
-
-			else -> PHYSICAL_ACTION_DEFAULT
 		}
-		return action
+
+		KEYCODE_VOLUME_DOWN -> longPressVolumeDownButtonScreenOff
+
+		KEYCODE_VOLUME_UP -> longPressVolumeUpButtonScreenOff
+
+		KEYCODE_POWER -> {
+			if (screenIsOn &&
+				longPressPowerButtonScreenOff == PHYSICAL_ACTION_TORCH &&
+				SystemUtils.isFlashOn(initCamera)
+			) {
+				PHYSICAL_ACTION_TORCH
+			} else if (screenIsOn) {
+				longPressPowerButtonScreenOn
+			} else {
+				longPressPowerButtonScreenOff
+			}
+		}
+
+		else -> PHYSICAL_ACTION_DEFAULT
 	}
 
 	private fun isActionLaunchable(action: Int): Boolean = when (action) {

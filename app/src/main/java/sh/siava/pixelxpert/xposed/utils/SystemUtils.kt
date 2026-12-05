@@ -114,14 +114,14 @@ class SystemUtils(context: Context) {
 		registerVolumeChangeReceiver()
 	}
 
-	private fun isTorchOnInternal(): Boolean {
+	private fun isTorchOnInternal(initCamera: Boolean = true): Boolean {
 		val hbTorch = HighBrightnessTorchController.getInstance()
-		if (Xprefs.getBoolean("enable_high_brightness_flashlight", false) &&
-			hbTorch != null && hbTorch.isSupported()
+		if (enableHighBrightnessFlashlight &&
+			hbTorch != null && hbTorch.isOn() && hbTorch.isSupported()
 		) {
-			if (hbTorch.isOn()) return true
+			return true
 		}
-		if (getCameraManager() == null) {
+		if (mCameraManager == null && (!initCamera || getCameraManager() == null)) {
 			return false
 		}
 		return isTorchOn
@@ -135,7 +135,7 @@ class SystemUtils(context: Context) {
 		// Hoisted to a local so the three-way chain short-circuits the same way;
 		// getInstance() is a plain field read, so nothing observable moves.
 		val hbTorch = HighBrightnessTorchController.getInstance()
-		if (Xprefs.getBoolean("enable_high_brightness_flashlight", false) &&
+		if (enableHighBrightnessFlashlight &&
 			hbTorch != null && hbTorch.isSupported()
 		) {
 			if (enabled) {
@@ -290,7 +290,7 @@ class SystemUtils(context: Context) {
 
 	private fun getMaxFlashLevelInternal(): Int {
 		val hbTorch = HighBrightnessTorchController.getInstance()
-		if (Xprefs.getBoolean("enable_high_brightness_flashlight", false) &&
+		if (enableHighBrightnessFlashlight &&
 			hbTorch != null && hbTorch.isSupported()
 		) {
 			return hbTorch.getMaxBrightness()
@@ -315,7 +315,7 @@ class SystemUtils(context: Context) {
 
 	private fun setFlashLevel(enabled: Boolean, level: Int) {
 		val hbTorch = HighBrightnessTorchController.getInstance()
-		if (Xprefs.getBoolean("enable_high_brightness_flashlight", false) &&
+		if (enableHighBrightnessFlashlight &&
 			hbTorch != null && hbTorch.isSupported()
 		) {
 			if (enabled) {
@@ -408,7 +408,7 @@ class SystemUtils(context: Context) {
 
 	private fun getFlashStrengthInternal(): Int {
 		val hbTorch = HighBrightnessTorchController.getInstance()
-		if (Xprefs.getBoolean("enable_high_brightness_flashlight", false) &&
+		if (enableHighBrightnessFlashlight &&
 			hbTorch != null && hbTorch.isSupported()
 		) {
 			return hbTorch.getCurrentBrightness()
@@ -767,6 +767,17 @@ class SystemUtils(context: Context) {
 		@Volatile
 		internal var darkSwitching = false
 
+		@Volatile
+		private var enableHighBrightnessFlashlight = false
+
+		/** Caches preferences read on hot paths so hooks never query the content provider. */
+		@JvmStatic
+		fun onPreferenceUpdated(vararg key: String?) {
+			if (key.isEmpty() || key[0] == "enable_high_brightness_flashlight") {
+				enableHighBrightnessFlashlight = Xprefs.getBoolean("enable_high_brightness_flashlight", false)
+			}
+		}
+
 		@JvmStatic
 		fun restart(what: String) {
 			when (what.lowercase()) {
@@ -798,7 +809,10 @@ class SystemUtils(context: Context) {
 		}
 
 		@JvmStatic
-		fun isFlashOn(): Boolean = instance?.isTorchOnInternal() == true
+		fun isFlashOn(): Boolean = instance?.isTorchOnInternal(initCamera = true) == true
+
+		@JvmStatic
+		fun isFlashOn(initCamera: Boolean): Boolean = instance?.isTorchOnInternal(initCamera = initCamera) == true
 
 		@JvmStatic
 		fun toggleFlash(animate: Boolean) {
