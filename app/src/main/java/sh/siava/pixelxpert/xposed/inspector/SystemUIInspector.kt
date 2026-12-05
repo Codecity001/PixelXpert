@@ -348,8 +348,8 @@ object SystemUIInspector {
 			InspectionUtils.checkMethod(
 				classLoader,
 				"com.android.systemui.statusbar.phone.NotificationIconContainer",
-				"calculateIconXTranslations",
-				"NotificationIconContainer#calculateIconXTranslations (AOD Icon Limit)",
+				"onLayout",
+				"NotificationIconContainer#onLayout (AOD Icon Limit)",
 				utilized = true,
 			),
 		)

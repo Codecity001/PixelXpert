@@ -75,6 +75,7 @@ import java.util.Arrays
 import java.util.Collections
 import java.util.Locale
 import java.util.WeakHashMap
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 import java.util.regex.Pattern
 import javax.security.auth.callback.Callback
@@ -315,6 +316,18 @@ constructor(context: Context) : XposedModPack(context) {
 	private var mPhoneStatusbarView: FrameLayout? = null
 	private var mStatusBarContents: View? = null
 	private var mLastAppliedStatusBarHeight = 0
+	private var mShadeHeaderCustomPaddingApplied = false
+	private var cachedQsPanelPaddingPx = -1
+	private var cachedLargeScreenShadeHeaderLeftPaddingPx = -1
+	private var noCutoutEnabled = false
+	private var cachedRawStatusBarHeightOrientation = -1
+	private var cachedRawStatusBarHeightDensityDpi = -1
+	private var cachedRawStatusBarHeightPx = 0
+	private var cachedStatusBarIconSizePx = -1
+	private val notifIconsResId by lazy { SystemUtils.idOf("notificationIcons") }
+	private val aodNicResId by lazy { SystemUtils.idOf("aod_notification_icon_container") }
+	private val leftAlignedAodNicResId by lazy { SystemUtils.idOf("left_aligned_notification_icon_container") }
+	private val aodNicViewCache: MutableMap<View, Boolean> = Collections.synchronizedMap(WeakHashMap())
 	//endregion
 
 	//region vo_data
@@ -394,6 +407,7 @@ constructor(context: Context) : XposedModPack(context) {
 		notificationAreaMultiRow = Xprefs.getBoolean("notificationAreaMultiRow", false)
 		multiRowClockBottom = Xprefs.getBoolean("multiRowClockBottom", false)
 		statusbarHeightFactor = Xprefs.getSliderInt("statusbarHeightFactor", 100)
+		noCutoutEnabled = Xprefs.getBoolean("noCutoutEnabled", false)
 
 		try {
 			NotificationIconLimit = Integer.parseInt(Xprefs.getString("NotificationIconLimit", "")!!.trim())
@@ -1000,6 +1014,7 @@ constructor(context: Context) : XposedModPack(context) {
 				val view = param.args.firstOrNull { it is View } as? View
 				if (view != null) {
 					mAodNicView = WeakReference(view)
+					aodNicViewCache[view] = true
 					runCatching {
 						setObjectField(view, "mMaxIcons", aodIconLimit)
 						view.post { view.requestLayout() }
@@ -1025,6 +1040,7 @@ constructor(context: Context) : XposedModPack(context) {
 					?: (param.args.firstOrNull { it is View } as? View)
 				if (view != null) {
 					mAodNicView = WeakReference(view)
+					aodNicViewCache[view] = true
 					runCatching {
 						setObjectField(view, "mMaxIcons", aodIconLimit)
 						view.post { view.requestLayout() }
@@ -1118,7 +1134,7 @@ constructor(context: Context) : XposedModPack(context) {
 			.run { param ->
 				when {
 					param.thisObject == mNotificationIconContainer ||
-						(mNotificationIconContainer == null && (param.thisObject as? View)?.id == SystemUtils.idOf("notificationIcons")) -> {
+						(mNotificationIconContainer == null && (param.thisObject as? View)?.id == notifIconsResId) -> {
 						setObjectField(param.thisObject, "mMaxIcons", NotificationIconLimit)
 						setObjectField(param.thisObject, "mIsStaticLayout", false)
 					}
@@ -1133,7 +1149,7 @@ constructor(context: Context) : XposedModPack(context) {
 			.run { param ->
 				if (param.thisObject == mNotificationIconContainer) {
 					setObjectField(param.thisObject, "mIsStaticLayout", true)
-				} else if ((param.thisObject as? View)?.id == SystemUtils.idOf("notificationIcons")) {
+				} else if ((param.thisObject as? View)?.id == notifIconsResId) {
 					mNotificationIconContainer = param.thisObject as? ViewGroup
 					setObjectField(param.thisObject, "mIsStaticLayout", true)
 				} else if (isAodNicView(param.thisObject)) {
@@ -1167,7 +1183,7 @@ constructor(context: Context) : XposedModPack(context) {
 			}
 
 		NotificationIconContainerClass
-			.before("calculateIconXTranslations")
+			.before("onLayout")
 			.run { param ->
 				when {
 					param.thisObject == mNotificationIconContainer -> {
@@ -1224,6 +1240,7 @@ constructor(context: Context) : XposedModPack(context) {
 		PhoneStatusBarViewClass
 			.after("onConfigurationChanged")
 			.run { param ->
+				clearDimenCaches()
 				mPhoneStatusbarView = param.thisObject as? FrameLayout
 				mPhoneStatusbarView?.post {
 					try {
@@ -1270,8 +1287,14 @@ constructor(context: Context) : XposedModPack(context) {
 				mShadeHeaderView = mView
 				applyShadeHeaderPaddingOnly(mView)
 
-				mView.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-					applyShadeHeaderPaddingOnly(v)
+				mView.addOnLayoutChangeListener { v, left, _, right, _, oldLeft, _, oldRight, _ ->
+					if (!shouldUpdateShadeHeaderPadding()) return@addOnLayoutChangeListener
+					if ((mShadeHeaderCustomPaddingApplied && !isLandscapeStatusBar()) ||
+						(right - left) != (oldRight - oldLeft) ||
+						left != oldLeft
+					) {
+						applyShadeHeaderPaddingOnly(v)
+					}
 				}
 
 				mView.findViewById<View>(SystemUtils.idOf("clock")).setOnClickListener(clickListener)
@@ -1337,8 +1360,10 @@ constructor(context: Context) : XposedModPack(context) {
 				mClockView = mPhoneStatusbarView!!.findViewById(SystemUtils.idOf("clock"))
 				updateClockColor()
 
-				mPhoneStatusbarView!!.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-					scheduleHeightsUpdate()
+				mPhoneStatusbarView!!.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+					if (left != oldLeft || top != oldTop || right != oldRight || bottom != oldBottom) {
+						scheduleHeightsUpdate()
+					}
 				}
 				applyPhoneStatusBarViewHeight()
 
@@ -1654,19 +1679,46 @@ constructor(context: Context) : XposedModPack(context) {
 		}
 	}
 
+	private fun hasCustomLandscapeShadePadding(): Boolean =
+		LandscapeSBPaddingStart != PADDING_DEFAULT || LandscapeSBPaddingEnd != PADDING_DEFAULT
+
+	private fun shouldUpdateShadeHeaderPadding(): Boolean =
+		(isLandscapeStatusBar() && hasCustomLandscapeShadePadding()) || mShadeHeaderCustomPaddingApplied
+
+	private fun getQsPanelPaddingPx(view: View): Int {
+		if (cachedQsPanelPaddingPx < 0) {
+			cachedQsPanelPaddingPx = getDimensionPixelSize(view, "qs_panel_padding", 0)
+		}
+		return cachedQsPanelPaddingPx
+	}
+
+	private fun clearDimenCaches() {
+		cachedRawStatusBarHeightOrientation = -1
+		cachedRawStatusBarHeightDensityDpi = -1
+		cachedRawStatusBarHeightPx = 0
+		cachedStatusBarIconSizePx = -1
+		cachedQsPanelPaddingPx = -1
+		cachedLargeScreenShadeHeaderLeftPaddingPx = -1
+	}
+
 	private fun applyShadeHeaderPaddingOnly(view: View?) {
-		if (view == null) return
+		if (view == null || !shouldUpdateShadeHeaderPadding()) return
 		try {
 			val rotation = getDisplayRotation(view)
-			if (rotation != Surface.ROTATION_90 && rotation != Surface.ROTATION_270) {
-				val defaultPadding = getDimensionPixelSize(view, "qs_panel_padding", 0)
-				if (view.paddingStart != defaultPadding || view.paddingEnd != defaultPadding) {
-					view.setPaddingRelative(
-						defaultPadding,
-						view.paddingTop,
-						defaultPadding,
-						view.paddingBottom,
-					)
+			val isLandscape = rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
+			val hasCustomPadding = hasCustomLandscapeShadePadding()
+			if (!isLandscape) {
+				if (mShadeHeaderCustomPaddingApplied) {
+					val portraitPadding = getQsPanelPaddingPx(view)
+					if (view.paddingStart != portraitPadding || view.paddingEnd != portraitPadding) {
+						view.setPaddingRelative(
+							portraitPadding,
+							view.paddingTop,
+							portraitPadding,
+							view.paddingBottom,
+						)
+					}
+					mShadeHeaderCustomPaddingApplied = false
 				}
 				return
 			}
@@ -1674,27 +1726,42 @@ constructor(context: Context) : XposedModPack(context) {
 			val cutoutStart = getDisplayCutoutSafeInset(view, true)
 			val cutoutEnd = getDisplayCutoutSafeInset(view, false)
 
-			val defaultLeft = Math.max(cutoutStart, getDimensionPixelSize(view, "large_screen_shade_header_left_padding", 0))
-			val defaultRight = Math.max(cutoutEnd, getDimensionPixelSize(view, "qs_panel_padding", 0))
-			val screenWidth = view.context.resources.displayMetrics.widthPixels
+			if (cachedLargeScreenShadeHeaderLeftPaddingPx < 0) {
+				cachedLargeScreenShadeHeaderLeftPaddingPx =
+					getDimensionPixelSize(view, "large_screen_shade_header_left_padding", 0)
+			}
+			val defaultLeft = Math.max(cutoutStart, cachedLargeScreenShadeHeaderLeftPaddingPx)
+			val defaultRight = Math.max(cutoutEnd, getQsPanelPaddingPx(view))
 
+			if (!hasCustomPadding) {
+				if (mShadeHeaderCustomPaddingApplied) {
+					if (view.paddingStart != defaultLeft || view.paddingEnd != defaultRight) {
+						view.setPaddingRelative(
+							defaultLeft,
+							view.paddingTop,
+							defaultRight,
+							view.paddingBottom,
+						)
+					}
+					mShadeHeaderCustomPaddingApplied = false
+				}
+				return
+			}
+
+			val screenWidth = view.context.resources.displayMetrics.widthPixels
 			val cutoutOnStart = isCutoutOnStart(cutoutStart, cutoutEnd, rotation)
 
 			val paddingStart = if (cutoutOnStart) {
 				defaultLeft
 			} else {
-				if (LandscapeSBPaddingStart !=
-					PADDING_DEFAULT
-				) {
+				if (LandscapeSBPaddingStart != PADDING_DEFAULT) {
 					Math.round(LandscapeSBPaddingStart * 2.0f * screenWidth / 100f)
 				} else {
 					defaultLeft
 				}
 			}
 			val paddingEnd = if (cutoutOnStart) {
-				if (LandscapeSBPaddingEnd !=
-					PADDING_DEFAULT
-				) {
+				if (LandscapeSBPaddingEnd != PADDING_DEFAULT) {
 					Math.round(LandscapeSBPaddingEnd * 2.0f * screenWidth / 100f)
 				} else {
 					defaultRight
@@ -1711,6 +1778,7 @@ constructor(context: Context) : XposedModPack(context) {
 					view.paddingBottom,
 				)
 			}
+			mShadeHeaderCustomPaddingApplied = true
 		} catch (ignored: Throwable) {}
 	}
 
@@ -1779,8 +1847,10 @@ constructor(context: Context) : XposedModPack(context) {
 		}
 
 		mLeftVerticalSplitContainer!!.layoutParams = lp
-		mLeftVerticalSplitContainer!!.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-			scheduleHeightsUpdate()
+		mLeftVerticalSplitContainer!!.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+			if ((bottom - top) != (oldBottom - oldTop)) {
+				scheduleHeightsUpdate()
+			}
 		}
 
 		mLeftExtraRowContainer = ShyLinearLayout(mContext).apply {
@@ -1870,8 +1940,10 @@ constructor(context: Context) : XposedModPack(context) {
 		)?.setOnHierarchyChangeListener(chipHierarchyListener)
 	}
 
-	private val ongoingChipLayoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-		scheduleHeightsUpdate()
+	private val ongoingChipLayoutListener = View.OnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+		if ((right - left) != (oldRight - oldLeft) || (bottom - top) != (oldBottom - oldTop)) {
+			scheduleHeightsUpdate()
+		}
 	}
 
 	private fun repositionOngoingChip() {
@@ -1969,11 +2041,13 @@ constructor(context: Context) : XposedModPack(context) {
 			return
 		}
 
-		applyPhoneStatusBarViewHeight()
-		val statusbarHeight = getStatusbarContentHeight()
+		val targetPhoneHeight = getPhoneStatusBarHeight()
+		applyPhoneStatusBarViewHeight(targetPhoneHeight)
+		val topInset = getStatusBarContentTopInset()
+		val statusbarHeight = Math.max(0, targetPhoneHeight - getStatusBarContentsTopPadding() - topInset)
 		if (statusbarHeight <= 0) return
 
-		applyStatusBarContainerLayout()
+		applyStatusBarContainerLayout(targetPhoneHeight, statusbarHeight, topInset)
 
 		val splitHeight = Math.max(1, statusbarHeight / 2)
 		val hasExtraRow = mLeftExtraRowContainer!!.visibility == View.VISIBLE
@@ -1991,8 +2065,12 @@ constructor(context: Context) : XposedModPack(context) {
 
 		val halfSpacing = Math.max(1, ResourceTools.dpToPx(mContext, 1))
 		val defaultRowHeight = ResourceTools.dpToPx(mContext, 20)
-		val iconSize = getDimensionPixelSize(mNotificationIconContainer, "status_bar_icon_size", 0).let {
-			if (it > 0) it else getAndroidDimensionPixelSize(mContext, "status_bar_icon_size", defaultRowHeight)
+		var iconSize = cachedStatusBarIconSizePx
+		if (iconSize < 0) {
+			iconSize = getDimensionPixelSize(mNotificationIconContainer, "status_bar_icon_size", 0).let {
+				if (it > 0) it else getAndroidDimensionPixelSize(mContext, "status_bar_icon_size", defaultRowHeight)
+			}
+			cachedStatusBarIconSizePx = iconSize
 		}
 		val clockMeasuredHeight = maxOf(
 			mClockView?.measuredHeight ?: 0,
@@ -2106,19 +2184,37 @@ constructor(context: Context) : XposedModPack(context) {
 	private fun getTargetPhoneStatusBarHeight(): Int = try {
 		val context = mPhoneStatusbarView?.context ?: mContext
 		val landscape = isLandscapeStatusBar()
-		val config = android.content.res.Configuration(context.resources.configuration)
-		config.orientation = if (landscape) {
+		val targetOrientation = if (landscape) {
 			android.content.res.Configuration.ORIENTATION_LANDSCAPE
 		} else {
 			android.content.res.Configuration.ORIENTATION_PORTRAIT
 		}
-		val orientationContext = context.createConfigurationContext(config)
-		val height = getAndroidDimensionPixelSize(
-			orientationContext,
-			if (landscape) "status_bar_height_landscape" else "status_bar_height_portrait",
-			getAndroidDimensionPixelSize(orientationContext, "status_bar_height", 0),
-		)
-		Math.round(height * statusbarHeightFactor / 100f)
+		val densityDpi = context.resources.configuration.densityDpi
+		val baseHeight = if (cachedRawStatusBarHeightOrientation == targetOrientation &&
+			cachedRawStatusBarHeightDensityDpi == densityDpi &&
+			cachedRawStatusBarHeightPx > 0
+		) {
+			cachedRawStatusBarHeightPx
+		} else {
+			val config = android.content.res.Configuration(context.resources.configuration)
+			config.orientation = targetOrientation
+			val orientationContext = context.createConfigurationContext(config)
+			var height = getAndroidDimensionPixelSize(
+				orientationContext,
+				if (landscape) "status_bar_height_landscape" else "status_bar_height_portrait",
+				0,
+			)
+			if (height <= 0) {
+				height = getAndroidDimensionPixelSize(orientationContext, "status_bar_height", 0)
+			}
+			if (height > 0) {
+				cachedRawStatusBarHeightOrientation = targetOrientation
+				cachedRawStatusBarHeightDensityDpi = densityDpi
+				cachedRawStatusBarHeightPx = height
+			}
+			height
+		}
+		Math.round(baseHeight * statusbarHeightFactor / 100f)
 	} catch (ignored: Throwable) {
 		0
 	}
@@ -2152,8 +2248,7 @@ constructor(context: Context) : XposedModPack(context) {
 	}
 
 	private fun getStatusBarContentTopInset(): Int {
-		val noCutout = Xprefs.getBoolean("noCutoutEnabled", false)
-		if (!noCutout) return 0
+		if (!noCutoutEnabled) return 0
 		if (isNotificationMultiRowActive() || isLandscapeStatusBar()) return 0
 		return ResourceTools.dpToPx(mContext, 6)
 	}
@@ -2166,11 +2261,12 @@ constructor(context: Context) : XposedModPack(context) {
 		defaultValue
 	}
 
-	private fun applyStatusBarContainerLayout() {
-		val topInset = getStatusBarContentTopInset()
-		val contentHeight = getStatusbarContentHeight()
-
-		applyPhoneStatusBarViewHeight()
+	private fun applyStatusBarContainerLayout(
+		targetPhoneHeight: Int = getPhoneStatusBarHeight(),
+		contentHeight: Int = Math.max(0, targetPhoneHeight - getStatusBarContentsTopPadding() - getStatusBarContentTopInset()),
+		topInset: Int = getStatusBarContentTopInset(),
+	) {
+		applyPhoneStatusBarViewHeight(targetPhoneHeight)
 		applyMatchParentHeight(mStatusBarContents)
 		applyMatchParentHeight(mStatusbarStartSide)
 		applyMatchParentHeight(mNotificationIconArea)
@@ -2179,17 +2275,17 @@ constructor(context: Context) : XposedModPack(context) {
 		}
 
 		applyVerticalContentBounds(mCenteredIconArea, 0, contentHeight)
-		setStatusBarTranslationY(mCenteredIconArea, getSingleRowStatusBarTranslationY(mCenteredIconArea))
+		setStatusBarTranslationY(mCenteredIconArea, getSingleRowStatusBarTranslationY(mCenteredIconArea, contentHeight, topInset))
 		if (mSystemIconArea != null) {
 			val systemIconParent = mSystemIconArea!!.parent as? View
 			if (systemIconParent != null) {
 				applyVerticalContentBounds(systemIconParent, 0, contentHeight)
-				setStatusBarTranslationY(systemIconParent, getSingleRowStatusBarTranslationY(systemIconParent))
+				setStatusBarTranslationY(systemIconParent, getSingleRowStatusBarTranslationY(systemIconParent, contentHeight, topInset))
 				applyContentChildBounds(mSystemIconArea)
 				setStatusBarTranslationY(mSystemIconArea, 0f)
 			} else {
 				applyVerticalContentBounds(mSystemIconArea, 0, contentHeight)
-				setStatusBarTranslationY(mSystemIconArea, getSingleRowStatusBarTranslationY(mSystemIconArea))
+				setStatusBarTranslationY(mSystemIconArea, getSingleRowStatusBarTranslationY(mSystemIconArea, contentHeight, topInset))
 			}
 		}
 		if (mLeftVerticalSplitContainer != null) {
@@ -2207,7 +2303,10 @@ constructor(context: Context) : XposedModPack(context) {
 		applyLinearLayoutGravity(mSystemIconArea, Gravity.CENTER_VERTICAL)
 
 		if (mClockView != null) {
-			mClockView!!.gravity = Gravity.CENTER_VERTICAL
+			val updatedGravity = mergeVerticalGravity(mClockView!!.gravity, Gravity.CENTER_VERTICAL)
+			if (mClockView!!.gravity != updatedGravity) {
+				mClockView!!.gravity = updatedGravity
+			}
 			applyLayoutGravity(mClockView, Gravity.CENTER_VERTICAL)
 		}
 		if (mJetpackClockView != null) {
@@ -2219,14 +2318,17 @@ constructor(context: Context) : XposedModPack(context) {
 		}
 	}
 
-	private fun getSingleRowStatusBarTranslationY(view: View?): Float {
+	private fun getSingleRowStatusBarTranslationY(
+		view: View?,
+		contentHeight: Int = getStatusbarContentHeight(),
+		topInset: Int = getStatusBarContentTopInset(),
+	): Float {
 		if (view == null) return 0f
 
-		val contentHeight = getStatusbarContentHeight()
 		val viewHeight = getViewHeight(view)
-		if (contentHeight <= 0 || viewHeight <= 0) return getStatusBarContentTopInset().toFloat()
+		if (contentHeight <= 0 || viewHeight <= 0) return topInset.toFloat()
 
-		return getStatusBarContentTopInset() + Math.max(0, (contentHeight - viewHeight) / 2).toFloat()
+		return topInset + Math.max(0, (contentHeight - viewHeight) / 2).toFloat()
 	}
 
 	private fun setStatusBarTranslationY(view: View?, translationY: Float) {
@@ -2246,18 +2348,21 @@ constructor(context: Context) : XposedModPack(context) {
 			view.layoutParams = layoutParams
 		}
 		if (view is ViewGroup) {
-			view.clipChildren = false
-			view.clipToPadding = false
+			if (view.clipChildren) view.clipChildren = false
+			if (view.clipToPadding) view.clipToPadding = false
 		}
 	}
 
-	private fun applyPhoneStatusBarViewHeight() {
-		val targetHeight = getPhoneStatusBarHeight()
+	private fun applyPhoneStatusBarViewHeight(targetHeight: Int = getPhoneStatusBarHeight()) {
 		if (mPhoneStatusbarView == null || targetHeight <= 0) return
 
 		applyStatusBarHeight(mPhoneStatusbarView, targetHeight)
-		applyStatusBarAncestorHeights(targetHeight, mLastAppliedStatusBarHeight)
-		mLastAppliedStatusBarHeight = targetHeight
+		if (statusbarHeightFactor != 100 || isNotificationMultiRowActive() || mLastAppliedStatusBarHeight != targetHeight) {
+			applyStatusBarAncestorHeights(targetHeight, mLastAppliedStatusBarHeight)
+		}
+		if (statusbarHeightFactor != 100 || isNotificationMultiRowActive() || mLastAppliedStatusBarHeight > 0) {
+			mLastAppliedStatusBarHeight = targetHeight
+		}
 	}
 
 	private fun applyStatusBarAncestorHeights(targetHeight: Int, previousHeight: Int) {
@@ -2272,8 +2377,8 @@ constructor(context: Context) : XposedModPack(context) {
 				applyStatusBarHeight(parent, targetHeight)
 			}
 			if (parent is ViewGroup) {
-				parent.clipChildren = false
-				parent.clipToPadding = false
+				if (parent.clipChildren) parent.clipChildren = false
+				if (parent.clipToPadding) parent.clipToPadding = false
 			}
 			parent = parent.parent
 		}
@@ -2313,8 +2418,8 @@ constructor(context: Context) : XposedModPack(context) {
 		}
 		applyLayoutGravity(view, Gravity.CENTER_VERTICAL)
 		if (view is ViewGroup) {
-			view.clipChildren = false
-			view.clipToPadding = false
+			if (view.clipChildren) view.clipChildren = false
+			if (view.clipToPadding) view.clipToPadding = false
 		}
 	}
 
@@ -2378,13 +2483,25 @@ constructor(context: Context) : XposedModPack(context) {
 
 	private fun isAodNicView(target: Any?): Boolean {
 		val view = target as? View ?: return false
-		if (view == mAodNicView?.get()) return true
+		if (view === mAodNicView?.get()) return true
+		if (view === mNotificationIconContainer) return false
+		aodNicViewCache[view]?.let { return it }
 		val logTag = runCatching { getObjectField(view, "mLogTag") as? String }.getOrNull()
-		if (logTag == "aod") return true
+		if (logTag == "aod") {
+			aodNicViewCache[view] = true
+			return true
+		}
 		val id = view.id
-		if (id == View.NO_ID || id == 0) return false
-		return id == SystemUtils.idOf("aod_notification_icon_container") ||
-			id == SystemUtils.idOf("left_aligned_notification_icon_container")
+		val matchedById = id != View.NO_ID && id != 0 &&
+			(id == aodNicResId || id == leftAlignedAodNicResId)
+		if (matchedById) {
+			aodNicViewCache[view] = true
+			return true
+		}
+		if (logTag != null || (id != View.NO_ID && id != 0)) {
+			aodNicViewCache[view] = false
+		}
+		return false
 	}
 
 	private fun applyNotificationIconLimit() {
@@ -2603,11 +2720,16 @@ constructor(context: Context) : XposedModPack(context) {
 		if (networkTrafficSB == null) {
 			return
 		}
+		var detachedFromParent = false
 		try {
 			(networkTrafficSB!!.parent as ViewGroup).removeView(networkTrafficSB!!)
+			detachedFromParent = true
 		} catch (ignored: Exception) {
 		}
-		if (!networkOnSBEnabled) return
+		if (!networkOnSBEnabled) {
+			if (detachedFromParent) scheduleHeightsUpdate()
+			return
+		}
 
 		try {
 			when (networkTrafficPosition) {
@@ -2641,6 +2763,7 @@ constructor(context: Context) : XposedModPack(context) {
 			val ntsbLayoutP = networkTrafficSB!!.layoutParams as LinearLayout.LayoutParams
 			ntsbLayoutP.gravity = Gravity.CENTER_VERTICAL
 			networkTrafficSB!!.layoutParams = ntsbLayoutP
+			scheduleHeightsUpdate()
 		} catch (ignored: Throwable) {
 		}
 	}
@@ -2667,6 +2790,7 @@ constructor(context: Context) : XposedModPack(context) {
 	private var cachedComposeQsPaddingRotation = -1
 	private var cachedComposeQsPaddingDp: Pair<Float, Float>? = null
 	private val composePaddingBaseModifiers: MutableMap<Any, Any> = Collections.synchronizedMap(WeakHashMap())
+	private val composePaddingModifierIndices = ConcurrentHashMap<Method, Int>()
 
 	/** Resolves and caches Compose's `Modifier` class and `Modifier.Companion`. */
 	private fun ensureComposeModifierBase(candidateClass: Class<*>? = null): Class<*>? {
@@ -2923,11 +3047,20 @@ constructor(context: Context) : XposedModPack(context) {
 				.takeIf { it.clazz != null }
 				?.before(Pattern.compile("^(?:CutoutAwareShadeHeader|ExpandedShadeHeader)$"))
 				?.run { param ->
-					try {
-						composePaddingVersionState?.let { composeStateGetIntMethod?.invoke(it) }
-					} catch (ignored: Throwable) {}
+					val isLandscape = isLandscapeStatusBar()
+					if (!isLandscape && composePaddingBaseModifiers.isEmpty()) return@run
 
-					val modifierIndex = param.method.parameterTypes.indexOfFirst { it == modifierClass }
+					if (isLandscape) {
+						try {
+							composePaddingVersionState?.let { composeStateGetIntMethod?.invoke(it) }
+						} catch (ignored: Throwable) {}
+						if (!hasCustomLandscapeShadePadding() && composePaddingBaseModifiers.isEmpty()) return@run
+					}
+
+					val method = param.method as? Method ?: return@run
+					val modifierIndex = composePaddingModifierIndices.computeIfAbsent(method) { m ->
+						m.parameterTypes.indexOfFirst { it == modifierClass }
+					}
 					if (modifierIndex == -1) return@run
 
 					val rawModifier = param.args.getOrNull(modifierIndex)
@@ -3362,6 +3495,7 @@ constructor(context: Context) : XposedModPack(context) {
 				targetArea.addView(viewToMove)
 			}
 			targetArea.requestLayout()
+			scheduleHeightsUpdate()
 		} finally {
 			if (movingCompose) isMovingClock = false
 		}
@@ -3456,6 +3590,7 @@ constructor(context: Context) : XposedModPack(context) {
 		outState["lastAppliedStatusBarHeight"] = mLastAppliedStatusBarHeight
 		outState["shadeHeaderView"] = mShadeHeaderView
 		outState["shadeHeaderController"] = mShadeHeaderController
+		outState["shadeHeaderCustomPaddingApplied"] = mShadeHeaderCustomPaddingApplied
 		outState["aodNic"] = AODNIC
 		outState["sbNic"] = SBNIC
 		outState["nicView"] = mNicView?.get()
@@ -3495,10 +3630,14 @@ constructor(context: Context) : XposedModPack(context) {
 		mLastAppliedStatusBarHeight = savedState["lastAppliedStatusBarHeight"] as? Int ?: 0
 		mShadeHeaderView = savedState["shadeHeaderView"] as? View
 		mShadeHeaderController = savedState["shadeHeaderController"]
+		mShadeHeaderCustomPaddingApplied = savedState["shadeHeaderCustomPaddingApplied"] as? Boolean ?: false
 		AODNIC = savedState["aodNic"]
 		SBNIC = savedState["sbNic"]
 		mNicView = (savedState["nicView"] as? View)?.let { WeakReference(it) }
-		mAodNicView = (savedState["aodNicView"] as? View)?.let { WeakReference(it) }
+		mAodNicView = (savedState["aodNicView"] as? View)?.let { view ->
+			aodNicViewCache[view] = true
+			WeakReference(view)
+		}
 		mStatusBarIconController = savedState["iconController"]
 		mCommandQueue = savedState["commandQueue"]
 		mTunerService = savedState["tunerService"]
@@ -3538,6 +3677,9 @@ constructor(context: Context) : XposedModPack(context) {
 		buildNumberStringFormatter.release()
 		buildNumberInteractor = null
 		originalBuildNumberText = null
+		aodNicViewCache.clear()
+		composePaddingModifierIndices.clear()
+		clearDimenCaches()
 		unregisterVoDataCallback()
 	}
 
