@@ -11,6 +11,7 @@
 	</string-array>
 
 	<string-array name="languages_names">
+		<item>@string/system_default</item>
 		<item>Arabic</item>
 		<item>Chinese (China)</item>
 		<item>Chinese (Taiwan)</item>
@@ -35,6 +36,7 @@
 	</string-array>
 
 	<string-array name="languages_values">
+		<item></item>
 		<item>ar</item>
 		<item>zh-CN</item>
 		<item>zh-TW</item>

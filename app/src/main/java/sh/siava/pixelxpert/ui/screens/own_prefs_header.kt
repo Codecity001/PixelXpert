@@ -14,6 +14,7 @@ val own_prefs_header: PrefScreen = PrefScreen(
 				ListPref(
 					key = "appLanguage",
 					title = R.string.language_title,
+					default = "",
 					icon = R.drawable.ic_language,
 					entries = R.array.languages_names,
 					entryValues = R.array.languages_values,

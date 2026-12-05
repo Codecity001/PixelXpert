@@ -118,7 +118,7 @@ val preferenceDefaults: Map<String, String?> = mapOf(
 	"WakeUpToSecurityInput" to "false",
 	"advancedPowerMenu" to "false",
 	"allScreenRotations" to "false",
-	"appLanguage" to null,
+	"appLanguage" to "",
 	"batteryChargingColor" to "-16711936",
 	"batteryCriticalColor" to "-65536",
 	"batteryFastChargingColor" to "-16776961",

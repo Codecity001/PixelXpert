@@ -527,6 +527,7 @@
 
     <string name="own_prefs_header">Settings</string>
     <string name="language_title">Language</string>
+    <string name="system_default">System default</string>
 
     <string name="gesture_nav_extra_cat">Extra navigation bar gestures</string>
     <string name="gesture_nav_long_swipe_fc_title">Swipe to top of screen to kill foreground app</string>
