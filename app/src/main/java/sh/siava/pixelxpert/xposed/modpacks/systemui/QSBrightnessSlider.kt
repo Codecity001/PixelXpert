@@ -141,6 +141,7 @@ class QSBrightnessSlider(context: Context) : XposedModPack(context) {
 	@Volatile
 	private var rotationPass = 0
 	private var cancelRotationRefresh: Runnable? = null
+	private var splitShadeResId: Int = Int.MIN_VALUE
 
 	private fun className(pkg: String, cls: String): String = "$pkg.$cls"
 
@@ -600,9 +601,9 @@ class QSBrightnessSlider(context: Context) : XposedModPack(context) {
 			if (!m.name.startsWith("MediaAndQqsLayout")) continue
 
 			shadeSceneClass.before(m.name).run { param ->
+				if (rotationPass == 0 && !brightnessInQqs && !mediaOnTop) return@run
 				if (isSplitShade()) return@run
 				if (applyRotationPass(param.method as Method, param.args)) return@run
-				if (!brightnessInQqs && !mediaOnTop) return@run
 
 				val mediaInRow = param.args.firstOrNull { it is Boolean } as? Boolean
 				if (mediaInRow != false) return@run
@@ -1071,11 +1072,15 @@ class QSBrightnessSlider(context: Context) : XposedModPack(context) {
 	}
 
 	private fun isSplitShade(): Boolean {
-		val id = mContext.resources.getIdentifier(
-			"config_use_split_notification_shade",
-			"bool",
-			Constants.SYSTEM_UI_PACKAGE,
-		)
+		var id = splitShadeResId
+		if (id == Int.MIN_VALUE) {
+			id = mContext.resources.getIdentifier(
+				"config_use_split_notification_shade",
+				"bool",
+				Constants.SYSTEM_UI_PACKAGE,
+			)
+			splitShadeResId = id
+		}
 		return id != 0 && mContext.resources.getBoolean(id)
 	}
 
