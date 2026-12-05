@@ -1,12 +1,14 @@
 package sh.siava.pixelxpert.ui.prefs
 
 import android.app.Activity
+import android.app.LocaleManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.LocaleList
 import android.widget.Toast
 import sh.siava.pixelxpert.R
 import sh.siava.pixelxpert.util.NTPTimeSyncer
@@ -101,6 +103,27 @@ internal fun applyAlternativeAppIcon(context: Context, themed: Boolean) {
 	)
 
 	context.findActivity()?.finish()
+}
+
+/**
+ * Applies the selected in-app language (`appLanguage` preference) through
+ * [LocaleManager].
+ *
+ * A `null` or empty tag clears the override back to the system default.
+ * Comparing against the active list keeps startup calls idempotent so
+ * launching after the first sync avoids redundant binder calls or activity
+ * recreations.
+ */
+internal fun applyAppLocale(context: Context, languageTag: String?) {
+	val manager = context.getSystemService(LocaleManager::class.java) ?: return
+	val target = if (languageTag.isNullOrEmpty()) {
+		LocaleList.getEmptyLocaleList()
+	} else {
+		LocaleList.forLanguageTags(languageTag)
+	}
+	if (manager.applicationLocales != target) {
+		manager.applicationLocales = target
+	}
 }
 
 private fun Context.findActivity(): Activity? = when (this) {

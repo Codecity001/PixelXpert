@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,6 +66,7 @@ import sh.siava.pixelxpert.ui.hooks.HooksScreen
 import sh.siava.pixelxpert.ui.prefs.GestureNavIndicators
 import sh.siava.pixelxpert.ui.prefs.PrefScreenContent
 import sh.siava.pixelxpert.ui.prefs.PullDownIndicator
+import sh.siava.pixelxpert.ui.prefs.applyAppLocale
 import sh.siava.pixelxpert.ui.screens.header_preferences
 import sh.siava.pixelxpert.ui.screens.own_prefs_header
 import sh.siava.pixelxpert.ui.screens.preferenceScreens
@@ -177,6 +179,7 @@ private val tabs = listOf(
  */
 @Composable
 private fun OverflowMenu(store: PrefStore) {
+	val context = LocalContext.current
 	var expanded by remember { mutableStateOf(false) }
 
 	val exportLauncher = rememberLauncherForActivityResult(
@@ -190,7 +193,10 @@ private fun OverflowMenu(store: PrefStore) {
 	) { uri ->
 		// SystemUI is restarted after an import so the hooks pick the new
 		// values up from RemotePreferences.
-		if (uri != null && store.importFrom(uri)) Restarter.restartSystemUI()
+		if (uri != null && store.importFrom(uri)) {
+			applyAppLocale(context, store.getString("appLanguage", null))
+			Restarter.restartSystemUI()
+		}
 	}
 
 	IconButton(onClick = { expanded = true }) {
@@ -220,6 +226,7 @@ private fun OverflowMenu(store: PrefStore) {
 			onClick = {
 				expanded = false
 				store.resetAll()
+				applyAppLocale(context, null)
 				Restarter.restartSystemUI()
 			},
 		)

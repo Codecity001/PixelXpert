@@ -1588,6 +1588,7 @@ private fun ListChoiceItem(node: ListPref, store: PrefStore) {
 									} else {
 										store.write(node, v)
 										open = false
+										if (node.key == "appLanguage") applyAppLocale(context, v)
 									}
 								}
 								.padding(vertical = 4.dp),

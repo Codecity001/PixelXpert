@@ -16,6 +16,7 @@ import org.koin.core.context.startKoin
 import sh.siava.pixelxpert.data.PrefStore
 import sh.siava.pixelxpert.di.pxnModule
 import sh.siava.pixelxpert.service.RootProvider
+import sh.siava.pixelxpert.ui.prefs.applyAppLocale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -60,6 +61,7 @@ class PxnApp : android.app.Application() {
 		// by the directBootAware provider, in which case markReady defers the
 		// write to ACTION_USER_UNLOCKED instead of throwing out of onCreate.
 		PrefStore.markReady(this)
+		applyAppLocale(this, PrefStore.open(this).getString("appLanguage", null))
 
 		createNotificationChannel()
 		bindXposedService()
