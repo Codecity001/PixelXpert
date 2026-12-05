@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import sh.siava.pixelxpert.BuildConfig
 import sh.siava.pixelxpert.Constants
 import sh.siava.pixelxpert.xposed.utils.ExtendedRemotePreferences
+import sh.siava.pixelxpert.xposed.utils.SystemUtils
 
 /**
  * Bridge between the hooked process and the module app's preferences.
@@ -96,6 +97,8 @@ object XPrefs {
 		}
 
 		setPackagePrefs(packageName)
+
+		SystemUtils.onPreferenceUpdated(*key)
 
 		for (mod in XPLauncher.runningMods) {
 			mod.onPreferenceUpdated(*key)
