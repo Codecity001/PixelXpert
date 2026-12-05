@@ -146,13 +146,13 @@ class PowerMenu(context: Context) : XposedModPack(context) {
 	}
 
 	internal abstract inner class PXCustomAction : InvocationHandler {
-		override fun invoke(proxy: Any?, method: Method, args: Array<out Any?>): Any? {
+		override fun invoke(proxy: Any?, method: Method, args: Array<out Any?>?): Any? {
 			when (method.name) {
 				"create" -> {
 					// 					Context context = (Context) args[0];
 					// 					View convertView = (View) args[1];
-					val parent = args[2] as ViewGroup
-					val layoutInflater = args[3] as LayoutInflater
+					val parent = args?.getOrNull(2) as? ViewGroup ?: return null
+					val layoutInflater = args.getOrNull(3) as? LayoutInflater ?: return null
 					val res = mContext.resources
 
 					return create(parent, layoutInflater, res)
@@ -200,7 +200,7 @@ class PowerMenu(context: Context) : XposedModPack(context) {
 				// not used
 
 				// general object methods
-				"equals" -> return this.equals(args[0])
+				"equals" -> return this.equals(args?.getOrNull(0))
 
 				"hashCode" -> return this.hashCode()
 
