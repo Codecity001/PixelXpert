@@ -1,3 +1,12 @@
+**canary-544**
+- SystemUI: Reduce QS panel expand lag in StatusbarMods and QSBrightnessSlider (#29)
+- App: Fix in-app language selection and add System default option (credits: PXN)
+- ScreenOffKeys: Fix system_server deadlock by caching flashlight preference in SystemUtils (credits: PXN)
+- PowerMenu: Fix NullPointerException on zero-argument proxy method calls (credits: PXN)
+- ClearAllButton: Use native OverviewActionsView pill styling, add fixed-width option, and warn when Pixel Launcher Enhanced is installed (adapted from PLE / DrDisagree)
+- Launcher: Add configurable home screen double-tap gesture with haptic feedback 
+- CursorControlKeys: Prevent stuck overlay views and hide on keyguard (credits: PXN)
+
 **canary-543**
 - App UI: Reorganize preference menus into Display, Power & flashlight, Sound & notifications, and Gestures & buttons, and remove Icon Packs(credits: PXN)
 - SystemUI: Allow hiding desktop-windowing app handle pill(credits: PXN)
