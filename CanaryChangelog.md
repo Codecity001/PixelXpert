@@ -1,3 +1,6 @@
+**canary-545**
+- QSTileGrid: Fix QS tile label and secondary label size scaling (credits: PXN)
+
 **canary-544**
 - SystemUI: Reduce QS panel expand lag in StatusbarMods and QSBrightnessSlider (#29)
 - App: Fix in-app language selection and add System default option (credits: PXN)
