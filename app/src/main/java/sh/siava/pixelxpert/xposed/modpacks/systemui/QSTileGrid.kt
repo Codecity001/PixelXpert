@@ -11,9 +11,6 @@ import sh.siava.pixelxpert.xposed.XposedModPack
 import sh.siava.pixelxpert.xposed.annotations.SystemUIModPack
 import sh.siava.pixelxpert.xposed.utils.SystemUtils
 import sh.siava.pixelxpert.xposed.utils.reflection.ReflectedClass
-import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.getAdditionalInstanceField
-import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.getObjectField
-import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.setAdditionalInstanceField
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.setObjectField
 import sh.siava.pixelxpert.xposed.utils.toolkit.ComposeFontUtils
 import sh.siava.pixelxpert.xposed.utils.toolkit.FakeIntegerResource
@@ -71,13 +68,12 @@ class QSTileGrid(context: Context) : XposedModPack(context) {
 		QSLabelScaleFactor = (Xprefs.getSliderFloat("QSLabelScaleFactor", 0f) + 100) / 100f
 		QSSecondaryLabelScaleFactor = (Xprefs.getSliderFloat("QSSecondaryLabelScaleFactor", 0f) + 100) / 100f
 
-		if (key.isNotEmpty() &&
-			(
-				key[0] == "QSRowQty" || key[0] == "QSColQty" || key[0] == "QQSTileQty" || key[0] == "QSRowQtyL" ||
-					key[0] == "QSColQtyL" ||
-					key[0] == "QQSTileQtyL" ||
-					key[0] == "QQSRows"
-				)
+		val k = key.firstOrNull()
+		if ((k == "QSLabelScaleFactor" || k == "QSSecondaryLabelScaleFactor") && !ComposeFontUtils.invalidateScale()) {
+			SystemUtils.doubleToggleDarkMode()
+		} else if (
+			k == "QSRowQty" || k == "QSColQty" || k == "QQSTileQty" || k == "QSRowQtyL" ||
+			k == "QSColQtyL" || k == "QQSTileQtyL" || k == "QQSRows"
 		) {
 			SystemUtils.doubleToggleDarkMode()
 		}
@@ -129,20 +125,12 @@ class QSTileGrid(context: Context) : XposedModPack(context) {
 		CommonTileKtClass
 			.before("TileLabel")
 			.run { param ->
-				val spanStyle: Any? = getObjectField(param.args[2], "spanStyle")
-
-				if (java.lang.Boolean.TRUE.equals(getAdditionalInstanceField(param.args[2], "Scaled"))) {
-					return@run
-				}
-
-				setAdditionalInstanceField(param.args[2], "Scaled", true)
-
-				val longFontSize = getObjectField(spanStyle, "fontSize") as Long
-
-				setObjectField(
-					spanStyle,
-					"fontSize",
-					ComposeFontUtils.scaleTileFont(mContext, longFontSize, QSLabelScaleFactor, QSSecondaryLabelScaleFactor),
+				val style = param.args[2] ?: return@run
+				param.args[2] = ComposeFontUtils.scaleTileTextStyle(
+					mContext,
+					style,
+					QSLabelScaleFactor,
+					QSSecondaryLabelScaleFactor,
 				)
 			}
 
