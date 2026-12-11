@@ -1,7 +1,7 @@
 {
-    "version": "canary-545",
-    "versionCode": 545,
-    "zipUrl_Xposed": "https://github.com/Codecity001/PixelXpert/releases/download/canary-545/PixelXpertFork-canary-545.zip",
-    "zipUrl": "https://github.com/Codecity001/PixelXpert/releases/download/canary-545/PixelXpertFork-canary-545.zip",
+    "version": "canary-546",
+    "versionCode": 546,
+    "zipUrl_Xposed": "https://github.com/Codecity001/PixelXpert/releases/download/canary-546/PixelXpertFork-canary-546.zip",
+    "zipUrl": "https://github.com/Codecity001/PixelXpert/releases/download/canary-546/PixelXpertFork-canary-546.zip",
     "changelog": "https://raw.githubusercontent.com/Codecity001/PixelXpert/canary/CanaryChangelog.md"
 }
