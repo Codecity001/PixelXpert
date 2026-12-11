@@ -180,6 +180,87 @@ object SystemUIInspector {
 		)
 
 		statusbarItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.systemui.shade.ShadeHeaderController",
+				"updateConstraintsForInsets",
+				"ShadeHeaderController#updateConstraintsForInsets (Landscape Shade Header Padding)",
+				utilized = !isComposeShadeHeader,
+			),
+		)
+
+		statusbarItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.systemui.shade.ShadeHeaderController",
+				"updateVisibility",
+				"ShadeHeaderController#updateVisibility* (Landscape Shade Header Padding)",
+				utilized = !isComposeShadeHeader,
+				matchPrefix = true,
+			),
+		)
+
+		statusbarItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.systemui.statusbar.phone.PhoneStatusBarView",
+				"updateStatusBarHeight",
+				"PhoneStatusBarView#updateStatusBarHeight (Statusbar Height & Padding)",
+				utilized = true,
+			),
+		)
+
+		statusbarItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.systemui.statusbar.phone.PhoneStatusBarView",
+				"onApplyWindowInsets",
+				"PhoneStatusBarView#onApplyWindowInsets (Rotation & Cutout Padding)",
+				utilized = true,
+			),
+		)
+
+		statusbarItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.systemui.shade.ui.composable.ShadeHeaderKt",
+				"CutoutAwareShadeHeader",
+				"ShadeHeaderKt#CutoutAwareShadeHeader (Compose Shade Header Padding)",
+				utilized = isComposeShadeHeader,
+			),
+		)
+
+		statusbarItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.systemui.shade.ui.composable.ShadeHeaderKt",
+				"ExpandedShadeHeader",
+				"ShadeHeaderKt#ExpandedShadeHeader (Compose Shade Header Padding)",
+				utilized = isComposeShadeHeader,
+			),
+		)
+
+		statusbarItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"androidx.compose.foundation.layout.PaddingKt",
+				"padding",
+				"PaddingKt#padding* (Compose Shade Header Padding)",
+				utilized = isComposeShadeHeader,
+				matchPrefix = true,
+			),
+		)
+
+		statusbarItems.add(
+			InspectionUtils.checkClass(
+				classLoader,
+				"androidx.compose.runtime.ParcelableSnapshotMutableIntState",
+				"ParcelableSnapshotMutableIntState (Compose Recomposition Epoch)",
+				utilized = isComposeShadeHeader,
+			),
+		)
+
+		statusbarItems.add(
 			InspectionUtils.checkClass(
 				classLoader,
 				"androidx.compose.foundation.ClickableKt",
@@ -304,15 +385,32 @@ object SystemUIInspector {
 			),
 		)
 
-		statusbarItems.add(
-			InspectionUtils.checkConstructor(
-				classLoader,
-				"com.android.systemui.statusbar.notification.icon.ui.viewbinder.NotificationIconContainerViewBinder\$bind\$4",
-				"NotificationIconContainerViewBinder\$bind\$4.<init> (AOD Icon Limit)",
-				checkInlined = true,
-				utilized = true,
-			),
+		val nicBind4 = InspectionUtils.checkConstructor(
+			classLoader,
+			"com.android.systemui.statusbar.notification.icon.ui.viewbinder.NotificationIconContainerViewBinder\$bind\$4",
+			"NotificationIconContainerViewBinder\$bind\$4.<init> (AOD Icon Limit)",
+			checkInlined = true,
+			utilized = true,
 		)
+		val nicBindMethod = InspectionUtils.checkMethod(
+			classLoader,
+			"com.android.systemui.statusbar.notification.icon.ui.viewbinder.NotificationIconContainerViewBinder",
+			"bind",
+			"NotificationIconContainerViewBinder#bind (AOD Icon Limit)",
+			utilized = nicBind4.status != AuditStatus.PRESENT,
+		)
+		statusbarItems.add(
+			if (nicBindMethod.status == AuditStatus.ABSENT && nicBind4.status == AuditStatus.PRESENT) {
+				nicBindMethod.copy(
+					status = AuditStatus.INLINED,
+					detail = "Outer object inlined by R8 (\$bind\$4.<init> active)",
+					utilized = false,
+				)
+			} else {
+				nicBindMethod
+			},
+		)
+		statusbarItems.add(nicBind4)
 
 		statusbarItems.add(
 			InspectionUtils.checkConstructor(
