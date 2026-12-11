@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Rect
+import android.hardware.display.DisplayManager
+import android.view.Display
 import android.view.DisplayCutout
 import android.view.Surface
 import io.github.libxposed.api.XposedModuleInterface
@@ -12,6 +14,7 @@ import sh.siava.pixelxpert.xposed.XPrefs.Xprefs
 import sh.siava.pixelxpert.xposed.XposedModPack
 import sh.siava.pixelxpert.xposed.annotations.FrameworkModPack
 import sh.siava.pixelxpert.xposed.annotations.SystemUIModPack
+import sh.siava.pixelxpert.xposed.utils.reflection.HookHelper
 import sh.siava.pixelxpert.xposed.utils.reflection.ReflectedClass
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.getObjectField
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.getStaticObjectField
@@ -116,11 +119,6 @@ class StatusbarSize(context: Context) : XposedModPack(context) {
 					.after("getDisplayCutout")
 					.run { param ->
 						if (sizeFactor >= 100 && !edited) return@run
-						try {
-							if (mContext.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-								return@run
-							}
-						} catch (_: Throwable) {}
 
 						val displayCutout: DisplayCutout = param.getResult()
 
@@ -132,6 +130,9 @@ class StatusbarSize(context: Context) : XposedModPack(context) {
 							displayCutout,
 							"mSafeInsets",
 						) as Rect
+
+						// Landscape cutouts sit on the left/right edges and already have 0 top bounds.
+						if (boundTop.bottom <= 0 && mSafeInsets.top <= 0) return@run
 
 						val original = synchronized(originalCutouts) {
 							originalCutouts.getOrPut(displayCutout) {
@@ -146,30 +147,18 @@ class StatusbarSize(context: Context) : XposedModPack(context) {
 			}
 
 			val statusBarHeightConsumer = ReflectedClass.ReflectionConsumer { param ->
-				try {
-					if (sizeFactor == 100 && !edited && !mForceApplyHeight) return@ReflectionConsumer
+				applyHeightIfPortrait(param) {
 					val context = param.args.getOrNull(0) as? Context
 					val res = context?.resources ?: param.args.getOrNull(0) as? Resources ?: mContext.resources
-					if (res.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-						return@ReflectionConsumer
-					}
-					edited = true
-					param.setResult(currentHeight)
-				} catch (ignored: Throwable) {
+					res.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 				}
 			}
 
 			val statusBarHeightForRotationConsumer = ReflectedClass.ReflectionConsumer { param ->
-				try {
-					if (sizeFactor == 100 && !edited && !mForceApplyHeight) return@ReflectionConsumer
+				applyHeightIfPortrait(param) {
 					val context = param.args.getOrNull(0) as? Context
 					val rotation = param.args.getOrNull(1) as? Int ?: Surface.ROTATION_0
-					if (isLandscapeForRotation(context, rotation)) {
-						return@ReflectionConsumer
-					}
-					edited = true
-					param.setResult(currentHeight)
-				} catch (ignored: Throwable) {
+					isLandscapeForRotation(context, rotation)
 				}
 			}
 
@@ -184,14 +173,31 @@ class StatusbarSize(context: Context) : XposedModPack(context) {
 		}
 	}
 
+	private inline fun applyHeightIfPortrait(param: HookHelper.RunParam, isLandscape: () -> Boolean) {
+		try {
+			if (sizeFactor == 100 && !edited && !mForceApplyHeight) return
+			if (isLandscape()) return
+			edited = true
+			param.setResult(currentHeight)
+		} catch (ignored: Throwable) {
+		}
+	}
+
 	private fun isLandscapeForRotation(context: Context?, rotation: Int): Boolean {
 		val ctx = context ?: mContext
-		try {
-			val currentRotation = ctx.display?.rotation ?: Surface.ROTATION_0
-			val changesOrientation = ((currentRotation - rotation + 4) % 2) != 0
-			val isCurrentLandscape = ctx.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-			return if (changesOrientation) !isCurrentLandscape else isCurrentLandscape
-		} catch (_: Throwable) {}
+		val currentRotation = runCatching { ctx.display?.rotation }.getOrNull()
+			?: runCatching {
+				val dm = (ctx.getSystemService(Context.DISPLAY_SERVICE)
+					?: mContext.getSystemService(Context.DISPLAY_SERVICE)) as? DisplayManager
+				dm?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation
+			}.getOrNull()
+		if (currentRotation != null) {
+			return runCatching {
+				val changesOrientation = ((currentRotation - rotation + 4) % 2) != 0
+				val isCurrentLandscape = ctx.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+				if (changesOrientation) !isCurrentLandscape else isCurrentLandscape
+			}.getOrElse { rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270 }
+		}
 		return rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
 	}
 
