@@ -1,3 +1,11 @@
+**canary-546**
+- App: Store color preferences as ARGB integers, fix 6-digit hex parsing, polish the Compose color picker dialog (validation, bordered swatch grid, reset button), and remove the unused colorpicker library (#33)
+- StatusbarMods: Harden VoLTE/VoWiFi icon routing on Compose status bars, fix icon holder reflection, and serialize telephony callbacks on the main thread (#33)
+- StatusbarMods: Cache AOD notification icon-limit reflection, gate overflow/width scaling behind custom AOD limits, and exclude horizontal padding from scaled width (#33)
+- StatusbarMods: Fix Compose shade header padding ABI (`$changed`/`$default`), prevent hot-reload state and listener leaks, unify/cache clock & network traffic text effects, and fix NetworkTraffic double updates (#33)
+- StatusbarMods / StatusbarSize: Reconcile landscape status bar height, preserve stock default padding (including rounded corners), fix RTL/tablet cutout & orientation handling, and fix multi-row, ongoing activity chip, and hide-cutout layout edge cases (#33)
+- Hook Auditor: Add missing fork-only status bar, shade header, AOD, and framework (`getStatusBarHeightForRotation`) checks (#33)  
+  
 **canary-545**
 - QSTileGrid: Fix QS tile label and secondary label size scaling (credits: PXN)
 
