@@ -68,12 +68,13 @@ import sh.siava.pixelxpert.xposed.utils.reflection.ReflectionTools.reAddView
 import sh.siava.pixelxpert.xposed.utils.toolkit.ObjectTools.getStateFlowImplOf
 import sh.siava.pixelxpert.xposed.utils.toolkit.ResourceTools
 import java.lang.ref.WeakReference
+import java.lang.reflect.Field
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 import java.lang.reflect.Proxy
 import java.util.Arrays
 import java.util.Collections
-import java.util.Locale
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
@@ -172,6 +173,7 @@ constructor(context: Context) : XposedModPack(context) {
 		private var multiRowClockBottom = false
 		private var statusbarHeightFactor = 100
 		private var NotificationAODIconLimit = 3
+		private var isCustomAodIconLimit = false
 		private val aodIconLimit: Int
 			get() = if (NotificationAODIconLimit > 0) NotificationAODIconLimit else 0
 		private var NotificationIconLimit = 4
@@ -328,10 +330,16 @@ constructor(context: Context) : XposedModPack(context) {
 	private val aodNicResId by lazy { SystemUtils.idOf("aod_notification_icon_container") }
 	private val leftAlignedAodNicResId by lazy { SystemUtils.idOf("left_aligned_notification_icon_container") }
 	private val aodNicViewCache: MutableMap<View, Boolean> = Collections.synchronizedMap(WeakHashMap())
+	private var nicMaxIconsField: Field? = null
+	private var nicIsStaticLayoutField: Field? = null
+	private var nicLogTagField: Field? = null
+	private var nicUseIncreasedIconScaleField: Field? = null
+	private var sbivGetIconScaleIncreasedMethod: Method? = null
+	private var viewSetMeasuredDimensionMethod: Method? = null
 	//endregion
 
 	//region vo_data
-	private val voDataExec: Executor = Executor { it.run() }
+	private val voDataExec: Executor = Executor { runnable -> runOnMainThread { runnable.run() } }
 
 	private var mStatusBarIconController: Any? = null
 	private var mCommandQueue: Any? = null
@@ -339,11 +347,14 @@ constructor(context: Context) : XposedModPack(context) {
 
 	private var StatusBarIconClass: ReflectedClass? = null
 	private var StatusBarIconHolderClass: ReflectedClass? = null
+	private var tmVoMethodsResolved = false
+	private var tmIsWifiCallingAvailableMethod: Method? = null
+	private var tmIsVolteAvailableMethod: Method? = null
 	private var volteStatusbarIcon: Any? = null
 	private var volteStatusbarIconHolder: Any? = null
 	private var telephonyCallbackRegistered = false
 	private var lastVolteAvailable = false
-	private val voDataCallback = serverStateCallback()
+	private val voDataCallback = ServerStateCallback()
 
 	private var vowifiStatusbarIcon: Any? = null
 	private var vowifiStatusbarIconHolder: Any? = null
@@ -409,36 +420,20 @@ constructor(context: Context) : XposedModPack(context) {
 		statusbarHeightFactor = Xprefs.getSliderInt("statusbarHeightFactor", 100)
 		noCutoutEnabled = Xprefs.getBoolean("noCutoutEnabled", false)
 
-		try {
-			NotificationIconLimit = Integer.parseInt(Xprefs.getString("NotificationIconLimit", "")!!.trim())
-		} catch (ignored: Throwable) {
-			NotificationIconLimit = getIntegerResource("max_notif_static_icons", 4)
+		val sbLimitRaw = Xprefs.getString("NotificationIconLimit", "")?.trim().orEmpty()
+		NotificationIconLimit = (sbLimitRaw.toIntOrNull() ?: getIntegerResource("max_notif_static_icons", 4)).coerceAtLeast(0)
+
+		val aodLimitRaw = Xprefs.getString("NotificationAODIconLimit", "")?.trim().orEmpty()
+		val parsedAodLimit = aodLimitRaw.toIntOrNull()
+		if (parsedAodLimit != null) {
+			NotificationAODIconLimit = parsedAodLimit.coerceAtLeast(0)
+			isCustomAodIconLimit = true
+		} else {
+			NotificationAODIconLimit = getIntegerResource("max_notif_icons_on_aod", 3).coerceAtLeast(0)
+			isCustomAodIconLimit = false
 		}
 
-		try {
-			NotificationAODIconLimit = Integer.parseInt(Xprefs.getString("NotificationAODIconLimit", "")!!.trim())
-		} catch (ignored: Throwable) {
-			NotificationAODIconLimit = getIntegerResource("max_notif_icons_on_aod", 3)
-		}
-
-		if (AODNIC != null) {
-			setObjectField(AODNIC, "maxIcons", aodIconLimit)
-		}
-		if (SBNIC != null) {
-			setObjectField(SBNIC, "maxIcons", NotificationIconLimit)
-		}
-		mAodNicView?.get()?.let { nic ->
-			runCatching {
-				setObjectField(nic, "mMaxIcons", aodIconLimit)
-				nic.post { nic.requestLayout() }
-			}
-		}
-		mNicView?.get()?.let { nic ->
-			runCatching { setObjectField(nic, "mMaxIcons", NotificationIconLimit) }
-		}
-		mNotificationIconContainer?.let { nic ->
-			runCatching { setObjectField(nic, "mMaxIcons", NotificationIconLimit) }
-		}
+		applyAllIconLimits()
 
 		val paddings = Xprefs.getSliderValues("statusbarPaddings", 0f)
 
@@ -660,9 +655,6 @@ constructor(context: Context) : XposedModPack(context) {
 				"VolteIconEnabled", "VowifiIconEnabled" -> {
 					if (VolteIconEnabled || VowifiIconEnabled) {
 						initVoData()
-
-						if (!VolteIconEnabled) removeSBIconSlot(VO_LTE_SLOT)
-						if (!VowifiIconEnabled) removeSBIconSlot(VO_WIFI_SLOT)
 					} else {
 						removeVoDataCallback()
 					}
@@ -696,20 +688,7 @@ constructor(context: Context) : XposedModPack(context) {
 		repositionOngoingChip()
 		updateStatusbarHeight()
 
-		if (AODNIC != null) setObjectField(AODNIC, "maxIcons", aodIconLimit)
-		if (SBNIC != null) setObjectField(SBNIC, "maxIcons", NotificationIconLimit)
-		mAodNicView?.get()?.let { nic ->
-			runCatching {
-				setObjectField(nic, "mMaxIcons", aodIconLimit)
-				nic.post { nic.requestLayout() }
-			}
-		}
-		mNicView?.get()?.let { nic ->
-			runCatching { setObjectField(nic, "mMaxIcons", NotificationIconLimit) }
-		}
-		mNotificationIconContainer?.let { nic ->
-			runCatching { setObjectField(nic, "mMaxIcons", NotificationIconLimit) }
-		}
+		applyAllIconLimits()
 		applyNotificationIconLimit()
 
 		try {
@@ -848,6 +827,21 @@ constructor(context: Context) : XposedModPack(context) {
 		val NotificationIconContainerClass = ReflectedClass.of(
 			"com.android.systemui.statusbar.phone.NotificationIconContainer",
 		)
+		NotificationIconContainerClass.clazz?.let { nicCls ->
+			nicMaxIconsField = findFieldInHierarchy(nicCls, "mMaxIcons")
+			nicIsStaticLayoutField = findFieldInHierarchy(nicCls, "mIsStaticLayout")
+			nicLogTagField = findFieldInHierarchy(nicCls, "mLogTag")
+			nicUseIncreasedIconScaleField = findFieldInHierarchy(nicCls, "mUseIncreasedIconScale")
+		}
+		sbivGetIconScaleIncreasedMethod = ReflectedClass.ofIfPossible(
+			"com.android.systemui.statusbar.StatusBarIconView",
+		).clazz?.let { findMethodInHierarchy(it, "getIconScaleIncreased") }
+		viewSetMeasuredDimensionMethod = findMethodInHierarchy(
+			View::class.java,
+			"setMeasuredDimension",
+			Int::class.javaPrimitiveType!!,
+			Int::class.javaPrimitiveType!!,
+		)
 		val TunerServiceImplClass = ReflectedClass.of("com.android.systemui.tuner.TunerServiceImpl")
 
 		try {
@@ -964,7 +958,7 @@ constructor(context: Context) : XposedModPack(context) {
 						}
 					}
 				}
-				if (VolteIconEnabled || VowifiIconEnabled) {
+				if (isLegacyStatusBar && (VolteIconEnabled || VowifiIconEnabled)) {
 					initVoData()
 				}
 			}
@@ -974,14 +968,14 @@ constructor(context: Context) : XposedModPack(context) {
 				.afterConstruction()
 				.run { param ->
 					AODNIC = param.thisObject
-					setObjectField(AODNIC, "maxIcons", aodIconLimit)
+					runCatching { setObjectField(AODNIC, "maxIcons", aodIconLimit) }
 				}
 
 			NotificationIconContainerStatusBarViewModelClass
 				.afterConstruction()
 				.run { param ->
 					SBNIC = param.thisObject
-					setObjectField(SBNIC, "maxIcons", NotificationIconLimit)
+					runCatching { setObjectField(SBNIC, "maxIcons", NotificationIconLimit) }
 				}
 		}
 
@@ -992,13 +986,13 @@ constructor(context: Context) : XposedModPack(context) {
 					?: runCatching { getObjectField(param.thisObject, "\$viewModel") }.getOrNull()
 				if (vm != null) {
 					SBNIC = vm
-					setObjectField(SBNIC, "maxIcons", NotificationIconLimit)
+					runCatching { setObjectField(SBNIC, "maxIcons", NotificationIconLimit) }
 				}
 				val view = (param.args.getOrNull(1) as? View)
 					?: runCatching { getObjectField(param.thisObject, "\$view") as? View }.getOrNull()
 				if (view != null) {
 					mNicView = WeakReference(view)
-					runCatching { setObjectField(view, "mMaxIcons", NotificationIconLimit) }
+					setNicMaxIcons(view, NotificationIconLimit)
 				}
 			}
 
@@ -1006,46 +1000,25 @@ constructor(context: Context) : XposedModPack(context) {
 			.before("bind")
 			.run { param ->
 				val aodVmClass = NotificationIconContainerAlwaysOnDisplayViewModelClass.clazz
-				val vm = param.args.firstOrNull { arg ->
-					arg != null && (aodVmClass?.isInstance(arg) == true || arg.javaClass.name.endsWith("AlwaysOnDisplayViewModel"))
-				} ?: return@run
-				AODNIC = vm
-				setObjectField(AODNIC, "maxIcons", aodIconLimit)
+				val vm = param.args.firstOrNull { isAodViewModel(it, aodVmClass) } ?: return@run
 				val view = param.args.firstOrNull { it is View } as? View
-				if (view != null) {
-					mAodNicView = WeakReference(view)
-					aodNicViewCache[view] = true
-					runCatching {
-						setObjectField(view, "mMaxIcons", aodIconLimit)
-						view.post { view.requestLayout() }
-					}
-				}
+				bindAodNic(vm, view)
 			}
 
 		NicViewBinderBind4Class
 			.afterConstruction()
 			.run { param ->
 				val aodVmClass = NotificationIconContainerAlwaysOnDisplayViewModelClass.clazz
-				val vm = param.args.getOrNull(3)
-					?: runCatching { getObjectField(param.thisObject, "\$viewModel") }.getOrNull()
-					?: param.args.firstOrNull { arg ->
-						arg != null && (aodVmClass?.isInstance(arg) == true || arg.javaClass.name.endsWith("AlwaysOnDisplayViewModel"))
-					}
-				if (vm != null) {
-					AODNIC = vm
-					setObjectField(AODNIC, "maxIcons", aodIconLimit)
-				}
+				val vm = param.args.getOrNull(3)?.takeIf { isAodViewModel(it, aodVmClass) }
+					?: runCatching { getObjectField(param.thisObject, "\$viewModel") }
+						.getOrNull()
+						?.takeIf { isAodViewModel(it, aodVmClass) }
+					?: param.args.firstOrNull { isAodViewModel(it, aodVmClass) }
+					?: return@run
 				val view = (param.args.getOrNull(4) as? View)
 					?: runCatching { getObjectField(param.thisObject, "\$view") as? View }.getOrNull()
 					?: (param.args.firstOrNull { it is View } as? View)
-				if (view != null) {
-					mAodNicView = WeakReference(view)
-					aodNicViewCache[view] = true
-					runCatching {
-						setObjectField(view, "mMaxIcons", aodIconLimit)
-						view.post { view.requestLayout() }
-					}
-				}
+				bindAodNic(vm, view)
 			}
 
 		initSwitchIcon()
@@ -1133,13 +1106,13 @@ constructor(context: Context) : XposedModPack(context) {
 			.before("onMeasure")
 			.run { param ->
 				when {
-					param.thisObject == mNotificationIconContainer ||
+					param.thisObject === mNotificationIconContainer ||
 						(mNotificationIconContainer == null && (param.thisObject as? View)?.id == notifIconsResId) -> {
-						setObjectField(param.thisObject, "mMaxIcons", NotificationIconLimit)
-						setObjectField(param.thisObject, "mIsStaticLayout", false)
+						setNicMaxIcons(param.thisObject, NotificationIconLimit)
+						setNicStaticLayout(param.thisObject, false)
 					}
-					isAodNicView(param.thisObject) -> {
-						setObjectField(param.thisObject, "mMaxIcons", aodIconLimit)
+					isCustomAodIconLimit && isAodNicView(param.thisObject) -> {
+						setNicMaxIcons(param.thisObject, aodIconLimit)
 					}
 				}
 			}
@@ -1147,36 +1120,37 @@ constructor(context: Context) : XposedModPack(context) {
 		NotificationIconContainerClass
 			.after("onMeasure")
 			.run { param ->
-				if (param.thisObject == mNotificationIconContainer) {
-					setObjectField(param.thisObject, "mIsStaticLayout", true)
-				} else if ((param.thisObject as? View)?.id == notifIconsResId) {
+				if (param.thisObject === mNotificationIconContainer) {
+					setNicStaticLayout(param.thisObject, true)
+				} else if (mNotificationIconContainer == null && (param.thisObject as? View)?.id == notifIconsResId) {
 					mNotificationIconContainer = param.thisObject as? ViewGroup
-					setObjectField(param.thisObject, "mIsStaticLayout", true)
-				} else if (isAodNicView(param.thisObject)) {
+					setNicStaticLayout(param.thisObject, true)
+				} else if (isCustomAodIconLimit && aodIconLimit > 0 && isAodNicView(param.thisObject)) {
 					val vg = param.thisObject as? ViewGroup ?: return@run
-					val useIncreasedScale = runCatching {
-						getBooleanField(vg, "mUseIncreasedIconScale")
-					}.getOrDefault(false)
-					if (useIncreasedScale && vg.childCount > 0) {
-						val scale = (0 until vg.childCount).firstNotNullOfOrNull { idx ->
-							val child = vg.getChildAt(idx)
-							if (child != null && child.javaClass.name.endsWith("StatusBarIconView")) {
-								runCatching { callMethod(child, "getIconScaleIncreased") as? Float }.getOrNull()
-							} else {
-								null
-							}
-						} ?: 1f
-						if (scale > 1f) {
-							val widthSpec = param.args.getOrNull(0) as? Int ?: return@run
-							val scaledWidth = View.resolveSize(
-								kotlin.math.ceil(vg.measuredWidth * scale).toInt(),
-								widthSpec,
-							)
-							if (scaledWidth > vg.measuredWidth) {
-								runCatching {
-									callMethod(vg, "setMeasuredDimension", scaledWidth, vg.measuredHeight)
-								}
-							}
+					val widthSpec = param.args.getOrNull(0) as? Int ?: return@run
+					if (vg.childCount == 0 || View.MeasureSpec.getMode(widthSpec) == View.MeasureSpec.EXACTLY) {
+						return@run
+					}
+					if (!getNicUseIncreasedScale(vg)) return@run
+					val scaleMethod = sbivGetIconScaleIncreasedMethod ?: return@run
+					val setDimenMethod = viewSetMeasuredDimensionMethod ?: return@run
+					val scale = (0 until vg.childCount).firstNotNullOfOrNull { idx ->
+						val child = vg.getChildAt(idx)
+						if (child != null && child.javaClass.name.endsWith("StatusBarIconView")) {
+							runCatching { scaleMethod.invoke(child) as? Float }.getOrNull()
+						} else {
+							null
+						}
+					} ?: 1f
+					if (scale > 1f) {
+						val padH = vg.paddingLeft + vg.paddingRight
+						val contentW = (vg.measuredWidth - padH).coerceAtLeast(0)
+						val scaledWidth = View.resolveSize(
+							kotlin.math.ceil(contentW * scale).toInt() + padH,
+							widthSpec,
+						)
+						if (scaledWidth > vg.measuredWidth) {
+							runCatching { setDimenMethod.invoke(vg, scaledWidth, vg.measuredHeight) }
 						}
 					}
 				}
@@ -1186,11 +1160,11 @@ constructor(context: Context) : XposedModPack(context) {
 			.before("onLayout")
 			.run { param ->
 				when {
-					param.thisObject == mNotificationIconContainer -> {
-						setObjectField(param.thisObject, "mMaxIcons", NotificationIconLimit)
+					param.thisObject === mNotificationIconContainer -> {
+						setNicMaxIcons(param.thisObject, NotificationIconLimit)
 					}
-					isAodNicView(param.thisObject) -> {
-						setObjectField(param.thisObject, "mMaxIcons", aodIconLimit)
+					isCustomAodIconLimit && isAodNicView(param.thisObject) -> {
+						setNicMaxIcons(param.thisObject, aodIconLimit)
 					}
 				}
 			}
@@ -1198,7 +1172,7 @@ constructor(context: Context) : XposedModPack(context) {
 		NotificationIconContainerClass
 			.before("isOverflowing")
 			.run { param ->
-				if (aodIconLimit > 0 && isAodNicView(param.thisObject)) {
+				if (isCustomAodIconLimit && aodIconLimit > 0 && isAodNicView(param.thisObject)) {
 					param.result = false
 				}
 			}
@@ -1208,15 +1182,15 @@ constructor(context: Context) : XposedModPack(context) {
 			.run { param ->
 				if (param.args.isEmpty()) return@run
 				when {
-					param.thisObject == mNotificationIconContainer -> param.args[0] = NotificationIconLimit
-					isAodNicView(param.thisObject) -> param.args[0] = aodIconLimit
+					param.thisObject === mNotificationIconContainer -> param.args[0] = NotificationIconLimit
+					isCustomAodIconLimit && isAodNicView(param.thisObject) -> param.args[0] = aodIconLimit
 				}
 			}
 
 		NotificationIconContainerClass
 			.after("setMaxIconsAmount")
 			.run { param ->
-				if (param.thisObject == mNotificationIconContainer) {
+				if (param.thisObject === mNotificationIconContainer) {
 					scheduleHeightsUpdate()
 				}
 			}
@@ -2481,12 +2455,95 @@ constructor(context: Context) : XposedModPack(context) {
 		return (base and Gravity.VERTICAL_GRAVITY_MASK.inv()) or verticalGravity
 	}
 
+	private fun findFieldInHierarchy(clazz: Class<*>?, name: String): Field? {
+		var cls = clazz
+		while (cls != null && cls != Any::class.java) {
+			runCatching { cls.getDeclaredField(name) }.getOrNull()?.let { f ->
+				f.isAccessible = true
+				return f
+			}
+			cls = cls.superclass
+		}
+		return null
+	}
+
+	private fun findMethodInHierarchy(clazz: Class<*>?, name: String, vararg params: Class<*>): Method? {
+		var cls = clazz
+		while (cls != null) {
+			runCatching { cls.getDeclaredMethod(name, *params) }.getOrNull()?.let { m ->
+				m.isAccessible = true
+				return m
+			}
+			cls = cls.superclass
+		}
+		return null
+	}
+
+	private fun setNicMaxIcons(target: Any?, value: Int) {
+		val targetObj = target ?: return
+		nicMaxIconsField?.let { runCatching { it.setInt(targetObj, value) } }
+	}
+
+	private fun setNicStaticLayout(target: Any?, value: Boolean) {
+		val targetObj = target ?: return
+		nicIsStaticLayoutField?.let { runCatching { it.setBoolean(targetObj, value) } }
+	}
+
+	private fun getNicLogTag(target: Any?): String? {
+		val targetObj = target ?: return null
+		return nicLogTagField?.let { runCatching { it.get(targetObj) as? String }.getOrNull() }
+	}
+
+	private fun getNicUseIncreasedScale(target: Any?): Boolean {
+		val targetObj = target ?: return false
+		return nicUseIncreasedIconScaleField?.let { runCatching { it.getBoolean(targetObj) }.getOrDefault(false) } ?: false
+	}
+
+	private fun isAodViewModel(arg: Any?, aodVmClass: Class<*>?): Boolean =
+		arg != null && (aodVmClass?.isInstance(arg) == true || arg.javaClass.name.endsWith("AlwaysOnDisplayViewModel"))
+
+	private fun bindAodNic(vm: Any?, view: View?) {
+		val sameVm = AODNIC === vm
+		val sameView = view != null && mAodNicView?.get() === view
+		if (vm != null) {
+			AODNIC = vm
+			runCatching { setObjectField(AODNIC, "maxIcons", aodIconLimit) }
+		}
+		if (view != null) {
+			mAodNicView = WeakReference(view)
+			aodNicViewCache[view] = true
+			setNicMaxIcons(view, aodIconLimit)
+			if (!sameVm || !sameView) {
+				view.post { view.requestLayout() }
+			}
+		}
+	}
+
+	private fun applyAllIconLimits() {
+		if (AODNIC != null) {
+			runCatching { setObjectField(AODNIC, "maxIcons", aodIconLimit) }
+		}
+		if (SBNIC != null) {
+			runCatching { setObjectField(SBNIC, "maxIcons", NotificationIconLimit) }
+		}
+		mAodNicView?.get()?.let { nic ->
+			setNicMaxIcons(nic, aodIconLimit)
+			nic.post { nic.requestLayout() }
+		}
+		mNicView?.get()?.let { nic ->
+			setNicMaxIcons(nic, NotificationIconLimit)
+		}
+		mNotificationIconContainer?.let { nic ->
+			setNicMaxIcons(nic, NotificationIconLimit)
+		}
+	}
+
 	private fun isAodNicView(target: Any?): Boolean {
 		val view = target as? View ?: return false
 		if (view === mAodNicView?.get()) return true
 		if (view === mNotificationIconContainer) return false
 		aodNicViewCache[view]?.let { return it }
-		val logTag = runCatching { getObjectField(view, "mLogTag") as? String }.getOrNull()
+		val logTag = getNicLogTag(view)
 		if (logTag == "aod") {
 			aodNicViewCache[view] = true
 			return true
@@ -2498,7 +2555,7 @@ constructor(context: Context) : XposedModPack(context) {
 			aodNicViewCache[view] = true
 			return true
 		}
-		if (logTag != null || (id != View.NO_ID && id != 0)) {
+		if (logTag != null || (id != View.NO_ID && id != 0) || view.isAttachedToWindow) {
 			aodNicViewCache[view] = false
 		}
 		return false
@@ -2506,12 +2563,12 @@ constructor(context: Context) : XposedModPack(context) {
 
 	private fun applyNotificationIconLimit() {
 		val notifIcons = mNotificationIconContainer ?: return
-
-		try {
-			callMethod(notifIcons, "setMaxIconsAmount", NotificationIconLimit)
-			scheduleHeightsUpdate()
-		} catch (ignored: Throwable) {
+		val invoked = runCatching { callMethod(notifIcons, "setMaxIconsAmount", NotificationIconLimit) }.isSuccess
+		if (!invoked) {
+			setNicMaxIcons(notifIcons, NotificationIconLimit)
+			notifIcons.post { notifIcons.requestLayout() }
 		}
+		scheduleHeightsUpdate()
 	}
 	//endregion
 
@@ -2567,45 +2624,51 @@ constructor(context: Context) : XposedModPack(context) {
 	}
 
 	private fun getStatusbarIconHolderFor(statusbarIcon: Any?): Any? {
-		if (statusbarIcon == null || StatusBarIconHolderClass?.clazz == null) return null
-		val holder = ObjenesisHelper.newInstance(StatusBarIconHolderClass!!.clazz)
-		val fieldName = StatusBarIconHolderClass!!.clazz!!.fields
-			.firstOrNull { it.name.lowercase(Locale.getDefault()).contains("icon") }
-			?.name ?: return null
+		val holderClass = StatusBarIconHolderClass?.clazz ?: return null
+		if (statusbarIcon == null) return null
 
-		setObjectField(holder, fieldName, statusbarIcon)
+		runCatching { StatusBarIconHolderClass?.callStaticMethod("fromIcon", statusbarIcon) }
+			.getOrNull()
+			?.let { return it }
 
-		return holder
+		val iconClass = StatusBarIconClass?.clazz ?: return null
+		val holder = runCatching { ObjenesisHelper.newInstance(holderClass) }.getOrNull() ?: return null
+		var cls: Class<*>? = holderClass
+		while (cls != null && cls != Any::class.java) {
+			val field = cls.declaredFields.firstOrNull { f ->
+				!Modifier.isStatic(f.modifiers) && f.type == iconClass
+			}
+			if (field != null) {
+				field.isAccessible = true
+				field.set(holder, statusbarIcon)
+				return holder
+			}
+			cls = cls.superclass
+		}
+		return null
 	}
 	//endregion
 
 	//region vo_data related
+	private fun ensureVoIcons() {
+		if (volteStatusbarIcon == null) {
+			val volteIcon = Icon.createWithResource(BuildConfig.APPLICATION_ID, R.drawable.ic_volte)
+			volteStatusbarIcon = getStatusbarIconFor(volteIcon, VO_LTE_SLOT)
+			volteStatusbarIconHolder = getStatusbarIconHolderFor(volteStatusbarIcon)
+		}
+		if (vowifiStatusbarIcon == null) {
+			val vowifiIcon = Icon.createWithResource(BuildConfig.APPLICATION_ID, R.drawable.ic_vowifi)
+			vowifiStatusbarIcon = getStatusbarIconFor(vowifiIcon, VO_WIFI_SLOT)
+			vowifiStatusbarIconHolder = getStatusbarIconHolderFor(vowifiStatusbarIcon)
+		}
+	}
+
 	private fun initVoData() {
 		try {
+			ensureVoIcons()
 			if (!telephonyCallbackRegistered) {
-				val volteIcon = Icon.createWithResource(BuildConfig.APPLICATION_ID, R.drawable.ic_volte)
-				val volteStatusbarIcon = getStatusbarIconFor(volteIcon, VO_LTE_SLOT)
-				this.volteStatusbarIcon = volteStatusbarIcon
-				volteStatusbarIconHolder = getStatusbarIconHolderFor(volteStatusbarIcon)
-
-				val vowifiIcon = Icon.createWithResource(BuildConfig.APPLICATION_ID, R.drawable.ic_vowifi)
-				val vowifiStatusbarIcon = getStatusbarIconFor(vowifiIcon, VO_WIFI_SLOT)
-				this.vowifiStatusbarIcon = vowifiStatusbarIcon
-				vowifiStatusbarIconHolder = getStatusbarIconHolderFor(vowifiStatusbarIcon)
-
 				SystemUtils.TelephonyManager()!!.registerTelephonyCallback(voDataExec, voDataCallback)
 				telephonyCallbackRegistered = true
-			} else {
-				if (volteStatusbarIcon == null) {
-					val volteIcon = Icon.createWithResource(BuildConfig.APPLICATION_ID, R.drawable.ic_volte)
-					volteStatusbarIcon = getStatusbarIconFor(volteIcon, VO_LTE_SLOT)
-					volteStatusbarIconHolder = getStatusbarIconHolderFor(volteStatusbarIcon)
-				}
-				if (vowifiStatusbarIcon == null) {
-					val vowifiIcon = Icon.createWithResource(BuildConfig.APPLICATION_ID, R.drawable.ic_vowifi)
-					vowifiStatusbarIcon = getStatusbarIconFor(vowifiIcon, VO_WIFI_SLOT)
-					vowifiStatusbarIconHolder = getStatusbarIconHolderFor(vowifiStatusbarIcon)
-				}
 			}
 		} catch (ignored: Exception) {
 		}
@@ -2630,7 +2693,7 @@ constructor(context: Context) : XposedModPack(context) {
 		telephonyCallbackRegistered = false
 	}
 
-	private inner class serverStateCallback :
+	private inner class ServerStateCallback :
 		TelephonyCallback(),
 		TelephonyCallback.ServiceStateListener {
 		override fun onServiceStateChanged(serviceState: ServiceState) {
@@ -2638,13 +2701,32 @@ constructor(context: Context) : XposedModPack(context) {
 		}
 	}
 
-	private fun updateVoData(force: Boolean) {
-		if (isLegacyStatusBar && mStatusBarIconController == null) return
-		if (!isLegacyStatusBar && mCommandQueue == null) return
-		val tm = SystemUtils.TelephonyManager() ?: return
+	private fun resolveTmVoMethods(tm: Any) {
+		if (tmVoMethodsResolved) return
+		tmVoMethodsResolved = true
+		val cls = tm.javaClass
+		tmIsWifiCallingAvailableMethod = runCatching { cls.getMethod("isWifiCallingAvailable") }.getOrNull()
+			?: runCatching { cls.getDeclaredMethod("isWifiCallingAvailable").apply { isAccessible = true } }.getOrNull()
+		tmIsVolteAvailableMethod = runCatching { cls.getMethod("isVolteAvailable") }.getOrNull()
+			?: runCatching { cls.getDeclaredMethod("isVolteAvailable").apply { isAccessible = true } }.getOrNull()
+	}
 
-		val voWifiAvailable = callMethod(tm, "isWifiCallingAvailable") as Boolean
-		val volteStateAvailable = callMethod(tm, "isVolteAvailable") as Boolean
+	private fun useCommandQueueIcons(): Boolean =
+		!isLegacyStatusBar || (mSystemIconArea?.parent as? View)?.visibility == View.GONE
+
+	private fun updateVoData(force: Boolean) {
+		val useCommandQueue = useCommandQueueIcons()
+		if (!useCommandQueue && mStatusBarIconController == null && mCommandQueue == null) return
+		if (useCommandQueue && mCommandQueue == null) return
+		val tm = SystemUtils.TelephonyManager() ?: return
+		resolveTmVoMethods(tm)
+
+		val voWifiAvailable = runCatching {
+			tmIsWifiCallingAvailableMethod?.invoke(tm) as? Boolean == true
+		}.getOrDefault(false)
+		val volteStateAvailable = runCatching {
+			tmIsVolteAvailableMethod?.invoke(tm) as? Boolean == true
+		}.getOrDefault(false)
 
 		val showVowifi = VowifiIconEnabled && voWifiAvailable
 		val showVolte = VolteIconEnabled && volteStateAvailable && !voWifiAvailable
@@ -2680,14 +2762,14 @@ constructor(context: Context) : XposedModPack(context) {
 
 	private fun setSBIcon(slot: String, holder: Any?, icon: Any?) {
 		runOnMainThread {
-			if (isLegacyStatusBar) {
-				if (mStatusBarIconController != null && holder != null) {
-					try {
-						callMethod(mStatusBarIconController, "setIcon", slot, holder)
-					} catch (ignored: Throwable) {
-					}
+			if (!useCommandQueueIcons() && mStatusBarIconController != null && holder != null) {
+				try {
+					callMethod(mStatusBarIconController, "setIcon", slot, holder)
+					return@runOnMainThread
+				} catch (ignored: Throwable) {
 				}
-			} else if (mCommandQueue != null && icon != null) {
+			}
+			if (mCommandQueue != null && icon != null) {
 				try {
 					callMethod(mCommandQueue, "setIcon", slot, icon)
 				} catch (ignored: Throwable) {
@@ -2698,14 +2780,14 @@ constructor(context: Context) : XposedModPack(context) {
 
 	private fun removeSBIconSlot(slot: String) {
 		runOnMainThread {
-			if (isLegacyStatusBar) {
-				if (mStatusBarIconController != null) {
-					try {
-						callMethod(mStatusBarIconController, "removeAllIconsForSlot", slot, false)
-					} catch (ignored: Throwable) {
-					}
+			if (!useCommandQueueIcons() && mStatusBarIconController != null) {
+				try {
+					callMethod(mStatusBarIconController, "removeAllIconsForSlot", slot, false)
+					return@runOnMainThread
+				} catch (ignored: Throwable) {
 				}
-			} else if (mCommandQueue != null) {
+			}
+			if (mCommandQueue != null) {
 				try {
 					callMethod(mCommandQueue, "removeIcon", slot)
 				} catch (ignored: Throwable) {
@@ -3678,9 +3760,18 @@ constructor(context: Context) : XposedModPack(context) {
 		buildNumberInteractor = null
 		originalBuildNumberText = null
 		aodNicViewCache.clear()
+		nicMaxIconsField = null
+		nicIsStaticLayoutField = null
+		nicLogTagField = null
+		nicUseIncreasedIconScaleField = null
+		sbivGetIconScaleIncreasedMethod = null
+		viewSetMeasuredDimensionMethod = null
 		composePaddingModifierIndices.clear()
 		clearDimenCaches()
 		unregisterVoDataCallback()
+		tmVoMethodsResolved = false
+		tmIsWifiCallingAvailableMethod = null
+		tmIsVolteAvailableMethod = null
 	}
 
 	fun interface StatusbarTextColorCallback {
