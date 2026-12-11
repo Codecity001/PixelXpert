@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
@@ -78,6 +79,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -1751,7 +1753,8 @@ private fun ColorItem(node: ColorPref, store: PrefStore) {
 			Box(
 				modifier = Modifier
 					.size(28.dp)
-					.background(parseColor(current), CircleShape),
+					.background(parseColor(current), CircleShape)
+					.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
 			)
 		},
 		modifier = Modifier
@@ -1761,69 +1764,106 @@ private fun ColorItem(node: ColorPref, store: PrefStore) {
 	)
 
 	if (open) {
-		var draft by remember { mutableStateOf(formatColorHex(current)) }
+		var draft by remember(open, current) { mutableStateOf(formatColorHex(current)) }
+		val parsedDraft = parseHexColorOrNull(draft)
+		val isValid = parsedDraft != null
+		val canonicalDraftHex = parsedDraft?.let { formatArgbHex(it.toArgb()) }
+		val outlineColor = MaterialTheme.colorScheme.outlineVariant
+		val selectedBorderColor = MaterialTheme.colorScheme.primary
 		AlertDialog(
 			onDismissRequest = { open = false },
 			title = { Text(titleText(node)) },
 			text = {
 				Column(
 					modifier = Modifier.verticalScroll(rememberScrollState()),
-					verticalArrangement = Arrangement.spacedBy(8.dp),
+					verticalArrangement = Arrangement.spacedBy(12.dp),
 				) {
 					Row(
 						verticalAlignment = Alignment.CenterVertically,
-						modifier = Modifier
-							.fillMaxWidth()
-							.padding(bottom = 4.dp),
+						modifier = Modifier.fillMaxWidth(),
 					) {
 						Box(
 							modifier = Modifier
 								.size(36.dp)
-								.background(parseColor(draft), CircleShape),
+								.background(parsedDraft ?: Color.Gray, CircleShape)
+								.border(1.dp, outlineColor, CircleShape),
 						)
 						Spacer(Modifier.width(12.dp))
 						OutlinedTextField(
 							value = draft,
 							onValueChange = { draft = it },
 							singleLine = true,
-							modifier = Modifier.fillMaxWidth(),
+							isError = !isValid,
+							supportingText = if (!isValid) {
+								{ Text("Use #RRGGBB or #AARRGGBB") }
+							} else {
+								null
+							},
+							modifier = Modifier.weight(1f),
 							label = { Text("Hex Color") },
 						)
+						val defaultHex = node.default?.let { formatColorHex(it) }
+						if (defaultHex != null && (canonicalDraftHex == null || !canonicalDraftHex.equals(defaultHex, ignoreCase = true))) {
+							IconButton(onClick = { draft = defaultHex }) {
+								Icon(
+									imageVector = Icons.Filled.Refresh,
+									contentDescription = stringResource(R.string.reset_to_default),
+								)
+							}
+						}
 					}
 					Text(
 						text = "Presets",
 						style = MaterialTheme.typography.labelMedium,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
-					PRESET_COLORS.forEach { hex ->
-						Row(
-							verticalAlignment = Alignment.CenterVertically,
-							modifier = Modifier
-								.fillMaxWidth()
-								.clickable {
-									draft = hex
+					Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+						PRESET_COLORS.chunked(5).forEach { rowColors ->
+							Row(
+								modifier = Modifier.fillMaxWidth(),
+								horizontalArrangement = Arrangement.SpaceBetween,
+							) {
+								rowColors.forEach { hex ->
+									val swatchColor = parseColor(hex)
+									val isSelected = canonicalDraftHex != null &&
+										canonicalDraftHex.equals(hex, ignoreCase = true)
+									Box(
+										contentAlignment = Alignment.Center,
+										modifier = Modifier
+											.size(38.dp)
+											.clip(CircleShape)
+											.background(swatchColor, CircleShape)
+											.border(
+												width = if (isSelected) 2.dp else 1.dp,
+												color = if (isSelected) selectedBorderColor else outlineColor,
+												shape = CircleShape,
+											)
+											.clickable { draft = hex },
+									) {
+										if (isSelected) {
+											Icon(
+												imageVector = Icons.Filled.Check,
+												contentDescription = hex,
+												tint = if (swatchColor.luminance() > 0.5f) Color.Black else Color.White,
+												modifier = Modifier.size(18.dp),
+											)
+										}
+									}
 								}
-								.padding(vertical = 4.dp),
-						) {
-							Box(
-								modifier = Modifier
-									.size(24.dp)
-									.background(parseColor(hex), CircleShape),
-							)
-							Text(
-								text = hex,
-								modifier = Modifier.padding(start = 12.dp),
-								style = MaterialTheme.typography.bodyMedium,
-							)
+							}
 						}
 					}
 				}
 			},
 			confirmButton = {
-				TextButton(onClick = {
-					store.write(node, draft)
-					open = false
-				}) {
+				TextButton(
+					enabled = isValid,
+					onClick = {
+						val hexToSave = canonicalDraftHex ?: return@TextButton
+						store.write(node, hexToSave)
+						open = false
+					},
+				) {
 					Text(stringResource(android.R.string.ok))
 				}
 			},
@@ -1843,32 +1883,44 @@ private val PRESET_COLORS = listOf(
 	"#607D8B", "#000000", "#FFFFFF",
 )
 
-private fun formatColorHex(value: String): String {
-	val intVal = value.toIntOrNull()
-	if (intVal != null) {
-		return String.format("#%06X", 0xFFFFFF and intVal)
+private fun formatArgbHex(argb: Int): String {
+	val alpha = argb ushr 24
+	return if (alpha == 0xFF) {
+		String.format("#%06X", 0xFFFFFF and argb)
+	} else {
+		String.format("#%08X", argb)
 	}
+}
+
+private fun formatColorHex(value: String): String {
 	val trimmed = value.trim()
+	trimmed.toIntOrNull()?.let { return formatArgbHex(it) }
+	parseHexColorOrNull(trimmed)?.let { return formatArgbHex(it.toArgb()) }
 	if (trimmed.startsWith("#")) return trimmed.uppercase()
 	if (trimmed.startsWith("0x", ignoreCase = true)) return "#${trimmed.substring(2).uppercase()}"
 	return if (trimmed.isNotEmpty()) "#${trimmed.uppercase()}" else "#FFFFFF"
 }
 
 /** Pure - must not touch MaterialTheme, as it is called outside composition. */
-private fun parseColor(value: String): Color = try {
-	val intVal = value.toIntOrNull()
-	if (intVal != null) {
-		Color(intVal)
+private fun parseHexColorOrNull(value: String): Color? = try {
+	val v = value.trim().removePrefix("#").removePrefix("0x").removePrefix("0X")
+	if (!v.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
+		null
 	} else {
-		val v = value.trim().removePrefix("#").removePrefix("0x").removePrefix("0X")
 		when (v.length) {
 			6 -> Color(0xFF000000 or v.toLong(16))
 			8 -> Color(v.toLong(16))
-			else -> Color.Gray
+			else -> null
 		}
 	}
 } catch (_: Throwable) {
-	Color.Gray
+	null
+}
+
+private fun parseColor(value: String): Color {
+	val trimmed = value.trim()
+	trimmed.toIntOrNull()?.let { return Color(it) }
+	return parseHexColorOrNull(trimmed) ?: Color.Gray
 }
 
 // ------------------------------------------------------------------ time

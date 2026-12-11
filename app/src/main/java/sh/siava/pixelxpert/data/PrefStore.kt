@@ -84,11 +84,7 @@ class PrefStore(context: Context) {
 	fun getInt(key: String, default: Int = 0): Int = try {
 		prefs.getInt(key, default)
 	} catch (ignored: ClassCastException) {
-		val str = prefs.getString(key, null)
-		str?.toIntOrNull()
-			?: runCatching { android.graphics.Color.parseColor(str) }.getOrNull()
-			?: str?.removePrefix("0x")?.removePrefix("0X")?.toLongOrNull(16)?.toInt()
-			?: default
+		parseColorToArgbInt(prefs.getString(key, null)) ?: default
 	}
 
 	fun getStringSet(key: String, default: Set<String>? = null): Set<String>? = prefs.getStringSet(key, default)
@@ -176,9 +172,9 @@ class PrefStore(context: Context) {
 			is sh.siava.pixelxpert.ui.prefs.node.ColorPref ->
 				if (contains(pref.key)) {
 					try {
+						prefs.getInt(pref.key, d?.toIntOrNull() ?: 0).toString()
+					} catch (_: ClassCastException) {
 						getString(pref.key, d)
-					} catch (e: ClassCastException) {
-						getInt(pref.key, d?.toIntOrNull() ?: 0).toString()
 					}
 				} else {
 					d
@@ -217,6 +213,15 @@ class PrefStore(context: Context) {
 
 			is sh.siava.pixelxpert.ui.prefs.node.TimePref ->
 				putInt(pref.key, value?.toIntOrNull() ?: 0)
+
+			is sh.siava.pixelxpert.ui.prefs.node.ColorPref -> {
+				val argb = parseColorToArgbInt(value)
+				if (argb != null) {
+					putInt(pref.key, argb)
+				} else {
+					putString(pref.key, value)
+				}
+			}
 
 			else -> putString(pref.key, value)
 		}
@@ -339,6 +344,19 @@ class PrefStore(context: Context) {
 		fun open(context: Context): SharedPreferences = context.applicationContext
 			.createDeviceProtectedStorageContext()
 			.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+
+		internal fun parseColorToArgbInt(raw: String?): Int? {
+			val trimmed = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+			trimmed.toIntOrNull()?.let { return it }
+			runCatching { android.graphics.Color.parseColor(trimmed) }.getOrNull()?.let { return it }
+			val hex = trimmed.removePrefix("#").removePrefix("0x").removePrefix("0X")
+			if (!hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
+			return when (hex.length) {
+				6 -> hex.toLongOrNull(16)?.let { (0xFF000000L or it).toInt() }
+				8 -> hex.toLongOrNull(16)?.toInt()
+				else -> null
+			}
+		}
 
 		/**
 		 * Flags the store as ready for the hooks.

@@ -178,7 +178,6 @@ dependencies {
 	implementation(libs.libsuNIO)
 
 	implementation(libs.remotepreferences)
-	implementation(libs.colorpicker)
 	implementation(libs.persian.date.time)
 
 	// Search & Utils
