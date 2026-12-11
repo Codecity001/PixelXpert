@@ -83,9 +83,21 @@ class ExtendedRemotePreferences(context: Context, authority: String, prefFileNam
 			null
 		}
 		if (str != null) {
-			str.toIntOrNull()
-				?: runCatching { Color.parseColor(str) }.getOrNull()
-				?: str.removePrefix("0x").removePrefix("0X").toLongOrNull(16)?.toInt()
+			val trimmed = str.trim()
+			val cleanHex = trimmed.removePrefix("#").removePrefix("0x").removePrefix("0X")
+			val validHex = cleanHex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
+			val hexParsed = if (validHex) {
+				when (cleanHex.length) {
+					6 -> cleanHex.toLongOrNull(16)?.let { (0xFF000000L or it).toInt() }
+					8 -> cleanHex.toLongOrNull(16)?.toInt()
+					else -> null
+				}
+			} else {
+				null
+			}
+			trimmed.toIntOrNull()
+				?: runCatching { Color.parseColor(trimmed) }.getOrNull()
+				?: hexParsed
 				?: defValue
 		} else {
 			defValue
