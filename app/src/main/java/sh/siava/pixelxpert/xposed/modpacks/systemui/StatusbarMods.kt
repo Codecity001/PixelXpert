@@ -6,12 +6,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.BlendMode
 import android.graphics.Color
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
-import android.graphics.RenderEffect
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Icon
 import android.net.Uri
@@ -47,6 +42,7 @@ import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.getAdditionalInsta
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.getBooleanField
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.getObjectField
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.getStaticObjectField
+import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.removeAdditionalInstanceField
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.setAdditionalInstanceField
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.setObjectField
 import io.github.libxposed.api.XposedModuleInterface
@@ -59,6 +55,7 @@ import sh.siava.pixelxpert.xposed.XposedModPack
 import sh.siava.pixelxpert.xposed.annotations.SystemUIModPack
 import sh.siava.pixelxpert.xposed.utils.NetworkTraffic
 import sh.siava.pixelxpert.xposed.utils.ShyLinearLayout
+import sh.siava.pixelxpert.xposed.utils.StatusbarTextEffects
 import sh.siava.pixelxpert.xposed.utils.StringFormatter
 import sh.siava.pixelxpert.xposed.utils.StringFormatter.FormattedStringCallback
 import sh.siava.pixelxpert.xposed.utils.SystemUtils
@@ -75,6 +72,7 @@ import java.lang.reflect.Modifier
 import java.lang.reflect.Proxy
 import java.util.Arrays
 import java.util.Collections
+import java.util.IdentityHashMap
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
@@ -262,6 +260,11 @@ constructor(context: Context) : XposedModPack(context) {
 	private var mAfterClockColor: Int? = null
 	private var clockColor: Int? = null
 	private var clockTextEffect: Int = 0
+	private var hasAppliedClockEffect = false
+	private var lastClockEffectColor: Int? = null
+	private var lastClockEffectMode: Int = 0
+	private var lastClockEffectDensity: Float = 0f
+	private var lastClockEffectView: WeakReference<View>? = null
 
 	// The Compose clock renders the whole time string itself,
 	// it is re-parented between these two TextViews.
@@ -518,13 +521,9 @@ constructor(context: Context) : XposedModPack(context) {
 			} catch (ignored: Exception) {
 				10
 			}
-			val networkTrafficShadow = try {
-				if (networkTrafficColorful) {
-					Integer.parseInt(Xprefs.getString("networkTrafficShadow", "0"))
-				} else {
-					0
-				}
-			} catch (_: Throwable) {
+			val networkTrafficShadow = if (networkTrafficColorful) {
+				Xprefs.getString("networkTrafficShadow", "0")?.toIntOrNull() ?: 0
+			} else {
 				0
 			}
 			NetworkTraffic.setConstants(
@@ -547,31 +546,28 @@ constructor(context: Context) : XposedModPack(context) {
 		//endregion network settings
 
 		//region clock settings
-		clockPosition = Integer.parseInt(Xprefs.getString("SBClockLoc", POSITION_LEFT.toString()))
+		clockPosition = Xprefs.getString("SBClockLoc", POSITION_LEFT.toString())?.toIntOrNull() ?: POSITION_LEFT
 		if (clockPosition == POSITION_LEFT_EXTRA_LEVEL) {
 			Xprefs.edit().putString("SBClockLoc", POSITION_LEFT.toString()).apply()
 			clockPosition = POSITION_LEFT
 		}
 
 		mShowSeconds = Xprefs.getBoolean("SBCShowSeconds", false)
-		mAmPmStyle = Integer.parseInt(Xprefs.getString("SBCAmPmStyle", AM_PM_STYLE_GONE.toString()))
+		mAmPmStyle = Xprefs.getString("SBCAmPmStyle", AM_PM_STYLE_GONE.toString())?.toIntOrNull() ?: AM_PM_STYLE_GONE
 
-		mStringFormatBefore = Xprefs.getString("DateFormatBeforeSBC", "")!!
-		mStringFormatAfter = Xprefs.getString("DateFormatAfterSBC", "")!!
+		mStringFormatBefore = Xprefs.getString("DateFormatBeforeSBC", "") ?: ""
+		mStringFormatAfter = Xprefs.getString("DateFormatAfterSBC", "") ?: ""
 		mBeforeSmall = Xprefs.getBoolean("BeforeSBCSmall", true)
 		mAfterSmall = Xprefs.getBoolean("AfterSBCSmall", true)
 		clockMultiRowStartOffset = Xprefs.getSliderInt("clockMultiRowStartOffset", 2)
-		clockTextEffect = try {
-			if (Xprefs.getBoolean("SBCClockColorful", false)) {
-				Integer.parseInt(Xprefs.getString("SBCClockTextEffect", "0"))
-			} else {
-				0
-			}
-		} catch (_: Throwable) {
+		val sbcClockColorful = Xprefs.getBoolean("SBCClockColorful", false)
+		clockTextEffect = if (sbcClockColorful) {
+			Xprefs.getString("SBCClockTextEffect", "0")?.toIntOrNull() ?: 0
+		} else {
 			0
 		}
 
-		if (Xprefs.getBoolean("SBCClockColorful", false)) {
+		if (sbcClockColorful) {
 			clockColor = Xprefs.getInt("SBCClockColor", Color.WHITE)
 			mBeforeClockColor = Xprefs.getInt("SBCBeforeClockColor", Color.WHITE)
 			mAfterClockColor = Xprefs.getInt("SBCAfterClockColor", Color.WHITE)
@@ -582,7 +578,7 @@ constructor(context: Context) : XposedModPack(context) {
 		}
 
 		if ((mStringFormatBefore + mStringFormatAfter).trim().isEmpty()) {
-			val SBCDayOfWeekMode = Integer.parseInt(Xprefs.getString("SBCDayOfWeekMode", "0"))
+			val SBCDayOfWeekMode = Xprefs.getString("SBCDayOfWeekMode", "0")?.toIntOrNull() ?: 0
 
 			when (SBCDayOfWeekMode) {
 				0 -> {
@@ -791,6 +787,7 @@ constructor(context: Context) : XposedModPack(context) {
 		runOnMainThread {
 			updateClockColor()
 			if (isJetpackClock) {
+				applyJetpackClockEffect()
 				updateClockCompanionViews()
 				scheduleCompanionTick(restart = true)
 				return@runOnMainThread
@@ -798,7 +795,6 @@ constructor(context: Context) : XposedModPack(context) {
 			try {
 				callMethod(getObjectField(mClockView, "mCalendar"), "setTimeInMillis", System.currentTimeMillis())
 				mClockView!!.text = callMethod(mClockView, "getSmallTime") as CharSequence
-				applyClockTextEffect(mClockView)
 				mClockView!!.invalidate()
 				mClockContainer?.invalidate()
 			} catch (ignored: Throwable) {
@@ -1261,15 +1257,8 @@ constructor(context: Context) : XposedModPack(context) {
 				mShadeHeaderView = mView
 				applyShadeHeaderPaddingOnly(mView)
 
-				mView.addOnLayoutChangeListener { v, left, _, right, _, oldLeft, _, oldRight, _ ->
-					if (!shouldUpdateShadeHeaderPadding()) return@addOnLayoutChangeListener
-					if ((mShadeHeaderCustomPaddingApplied && !isLandscapeStatusBar()) ||
-						(right - left) != (oldRight - oldLeft) ||
-						left != oldLeft
-					) {
-						applyShadeHeaderPaddingOnly(v)
-					}
-				}
+				mView.removeOnLayoutChangeListener(shadeHeaderLayoutListener)
+				mView.addOnLayoutChangeListener(shadeHeaderLayoutListener)
 
 				mView.findViewById<View>(SystemUtils.idOf("clock")).setOnClickListener(clickListener)
 				mView.findViewById<View>(SystemUtils.idOf("clock")).setOnLongClickListener(clickListener)
@@ -1334,11 +1323,8 @@ constructor(context: Context) : XposedModPack(context) {
 				mClockView = mPhoneStatusbarView!!.findViewById(SystemUtils.idOf("clock"))
 				updateClockColor()
 
-				mPhoneStatusbarView!!.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
-					if (left != oldLeft || top != oldTop || right != oldRight || bottom != oldBottom) {
-						scheduleHeightsUpdate()
-					}
-				}
+				mPhoneStatusbarView!!.removeOnLayoutChangeListener(phoneBarLayoutListener)
+				mPhoneStatusbarView!!.addOnLayoutChangeListener(phoneBarLayoutListener)
 				applyPhoneStatusBarViewHeight()
 
 				mStatusBarContents = mPhoneStatusbarView!!.findViewById(SystemUtils.idOf("status_bar_contents"))
@@ -1511,19 +1497,47 @@ constructor(context: Context) : XposedModPack(context) {
 		mPhoneStatusbarView!!.addView(mCenteredIconArea!!)
 	}
 
+	private val shadeHeaderLayoutListener =
+		View.OnLayoutChangeListener { v, left, _, right, _, oldLeft, _, oldRight, _ ->
+			if (!shouldUpdateShadeHeaderPadding()) return@OnLayoutChangeListener
+			if ((mShadeHeaderCustomPaddingApplied && !isLandscapeStatusBar()) ||
+				(right - left) != (oldRight - oldLeft) ||
+				left != oldLeft
+			) {
+				applyShadeHeaderPaddingOnly(v)
+			}
+		}
+
+	private val phoneBarLayoutListener =
+		View.OnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+			if (left != oldLeft || top != oldTop || right != oldRight || bottom != oldBottom) {
+				scheduleHeightsUpdate()
+			}
+		}
+
+	private val splitContainerLayoutListener =
+		View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+			if ((bottom - top) != (oldBottom - oldTop)) {
+				scheduleHeightsUpdate()
+			}
+		}
+
 	private fun updateClockColor() {
-		if (mClockView == null) return
-
-		currentClockColor = mClockView!!.textColors.defaultColor
-
-		mBeforeClockView?.setTextColor(currentClockColor)
-		mAfterClockView?.setTextColor(currentClockColor)
+		mClockView?.let { clockView ->
+			currentClockColor = clockView.textColors.defaultColor
+			mBeforeClockView?.setTextColor(currentClockColor)
+			mAfterClockView?.setTextColor(currentClockColor)
+			if (!isJetpackClock) {
+				applyClockTextEffect(clockView)
+			}
+		}
 		applyClockTextEffect(mBeforeClockView)
 		applyClockTextEffect(mAfterClockView)
-		applyClockTextEffect(mClockView)
 
-		for (callback in mTextColorCallbacks) {
-			callback.onTextColorChanged(currentClockColor)
+		if (mClockView != null) {
+			for (callback in mTextColorCallbacks) {
+				callback.onTextColorChanged(currentClockColor)
+			}
 		}
 	}
 
@@ -1821,11 +1835,8 @@ constructor(context: Context) : XposedModPack(context) {
 		}
 
 		mLeftVerticalSplitContainer!!.layoutParams = lp
-		mLeftVerticalSplitContainer!!.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
-			if ((bottom - top) != (oldBottom - oldTop)) {
-				scheduleHeightsUpdate()
-			}
-		}
+		mLeftVerticalSplitContainer!!.removeOnLayoutChangeListener(splitContainerLayoutListener)
+		mLeftVerticalSplitContainer!!.addOnLayoutChangeListener(splitContainerLayoutListener)
 
 		mLeftExtraRowContainer = ShyLinearLayout(mContext).apply {
 			isBaselineAligned = false
@@ -2852,6 +2863,12 @@ constructor(context: Context) : XposedModPack(context) {
 	//endregion
 
 	//region icon tap related (Compose shade header)
+	private data class ComposeModifierMeta(
+		val modifierIndex: Int,
+		val changedIndex: Int,
+		val defaultIndex: Int,
+	)
+
 	private var composeFunction0Class: Class<*>? = null
 	private var composeModifierClass: Class<*>? = null
 	private var composeEmptyModifier: Any? = null
@@ -2859,20 +2876,49 @@ constructor(context: Context) : XposedModPack(context) {
 	private var composeUnit: Any? = null
 	private var composeClickApiResolved = false
 	private val composeClickHandlers = HashMap<String, Any>()
-	private val composeWrappedModifiers = ArrayList<WeakReference<Any>>()
+	private val composeWrappedModifiers: MutableSet<Any> =
+		Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap()))
 	private var composePaddingApiResolved = false
 	private var composePaddingMethod: Method? = null
 	private var composeStateGetIntMethod: Method? = null
 	private var composeStateSetIntMethod: Method? = null
 	private var composePaddingVersionState: Any? = null
 	private var composePaddingVersion = 0
+	private var composeHeaderPaddingApplied = false
 	private var lastStatusBarRotation = -1
 	@Volatile
 	private var composeQsPaddingDirty = true
 	private var cachedComposeQsPaddingRotation = -1
 	private var cachedComposeQsPaddingDp: Pair<Float, Float>? = null
-	private val composePaddingBaseModifiers: MutableMap<Any, Any> = Collections.synchronizedMap(WeakHashMap())
-	private val composePaddingModifierIndices = ConcurrentHashMap<Method, Int>()
+	private val composePaddingBaseModifiers: MutableMap<Any, Any> = Collections.synchronizedMap(IdentityHashMap())
+	private val composeModifierMetaCache = ConcurrentHashMap<Method, ComposeModifierMeta>()
+
+	private fun resolveComposeModifierMeta(method: Method, modifierClass: Class<*>): ComposeModifierMeta {
+		return composeModifierMetaCache.computeIfAbsent(method) { m ->
+			val params = m.parameterTypes
+			val modifierIndex = params.indexOfFirst { it == modifierClass }
+			if (modifierIndex == -1) {
+				return@computeIfAbsent ComposeModifierMeta(-1, -1, -1)
+			}
+			val composerIndex = params.indexOfLast { it.name.endsWith("Composer") }
+			if (composerIndex <= modifierIndex) {
+				return@computeIfAbsent ComposeModifierMeta(modifierIndex, -1, -1)
+			}
+			val trailingInts = params.lastIndex - composerIndex
+			val allTrailingInts = trailingInts >= 1 &&
+				(composerIndex + 1..params.lastIndex).all { params[it] == Int::class.javaPrimitiveType }
+			if (!allTrailingInts) {
+				return@computeIfAbsent ComposeModifierMeta(modifierIndex, -1, -1)
+			}
+			val expectedChangedWords = maxOf(1, (composerIndex + 9) / 10)
+			val hasDefault = trailingInts > expectedChangedWords
+			val changedWordEnd = params.lastIndex - (if (hasDefault) 1 else 0)
+			val rawChangedIndex = composerIndex + 1 + (modifierIndex / 10)
+			val changedIndex = if (rawChangedIndex <= changedWordEnd) rawChangedIndex else -1
+			val defaultIndex = if (hasDefault) params.lastIndex else -1
+			ComposeModifierMeta(modifierIndex, changedIndex, defaultIndex)
+		}
+	}
 
 	/** Resolves and caches Compose's `Modifier` class and `Modifier.Companion`. */
 	private fun ensureComposeModifierBase(candidateClass: Class<*>? = null): Class<*>? {
@@ -2892,15 +2938,11 @@ constructor(context: Context) : XposedModPack(context) {
 	}
 
 	/** True when exact modifier already came from [composeClickableModifier]. */
-	private fun isComposeModifierWrapped(modifier: Any): Boolean = synchronized(composeWrappedModifiers) {
-		composeWrappedModifiers.removeAll { it.get() == null }
-		composeWrappedModifiers.any { it.get() === modifier }
-	}
+	private fun isComposeModifierWrapped(modifier: Any, label: String): Boolean =
+		composeWrappedModifiers.contains(modifier) || modifier.toString().contains("PXNShadeHeaderClick($label)")
 
 	private fun rememberComposeModifier(modifier: Any) {
-		synchronized(composeWrappedModifiers) {
-			composeWrappedModifiers.add(WeakReference(modifier))
-		}
+		composeWrappedModifiers.add(modifier)
 	}
 
 	/** Functional interface Compose calls `Function0` have a zero-arg invoke. */
@@ -3005,11 +3047,13 @@ constructor(context: Context) : XposedModPack(context) {
 				?.before(methodPattern)
 				?.run { param ->
 					val modifierClass = composeModifierClass ?: return@run
-					val index = param.method.parameterTypes.indexOfFirst { it == modifierClass }
+					val method = param.method as? Method ?: return@run
+					val meta = resolveComposeModifierMeta(method, modifierClass)
+					val index = meta.modifierIndex
 					if (index == -1) return@run
 					val originalModifier = param.args.getOrNull(index)
 					// BatteryWithEstimate re-invokes with the modifier from the previous composition.
-					if (originalModifier != null && isComposeModifierWrapped(originalModifier)) return@run
+					if (originalModifier != null && isComposeModifierWrapped(originalModifier, label)) return@run
 					// Some call sites (the expanded QS header) pass no modifier at all.
 					val modifier = originalModifier ?: composeEmptyModifier ?: return@run
 					val clickHandler = composeFunction0(label, onClick) ?: return@run
@@ -3017,14 +3061,11 @@ constructor(context: Context) : XposedModPack(context) {
 					param.args[index] = clickableModifier
 					rememberComposeModifier(clickableModifier)
 
-					// Clear Compose's "use the default value" bit for the modifier, but
-					// only when it was actually defaulted. With a single $changed int
-					// (BatteryWithEstimate) this bit is a real changed bit.
-					if (originalModifier == null && index < Int.SIZE_BITS) {
-						val changed1Index = param.args.lastIndex
-						val changed1 = param.args[changed1Index] as? Int
-						if (changed1 != null) {
-							param.args[changed1Index] = changed1 and (1 shl index).inv()
+					// Clear Compose's "use the default value" bit only when a $default word exists.
+					if (originalModifier == null && meta.defaultIndex >= 0 && index < Int.SIZE_BITS) {
+						val defaultMask = param.args.getOrNull(meta.defaultIndex) as? Int
+						if (defaultMask != null) {
+							param.args[meta.defaultIndex] = defaultMask and (1 shl index).inv()
 						}
 					}
 				}
@@ -3036,12 +3077,12 @@ constructor(context: Context) : XposedModPack(context) {
 	/** Resolve Compose `Modifier.padding` and an int snapshot state for live QS header updates. */
 	private fun resolveComposePaddingApi() {
 		if (composePaddingApiResolved) return
-		composePaddingApiResolved = true
 		try {
 			val modifierClass = ensureComposeModifierBase() ?: return
 			val paddingKt = ReflectedClass.ofIfPossible("androidx.compose.foundation.layout.PaddingKt").clazz
 			composePaddingMethod = paddingKt?.declaredMethods?.firstOrNull { method ->
-				(method.name == "padding" || method.name.startsWith("padding-")) &&
+				Modifier.isStatic(method.modifiers) &&
+					(method.name == "padding" || method.name.startsWith("padding-")) &&
 					!method.name.endsWith("\$default") &&
 					method.parameterCount == 5 &&
 					method.parameterTypes[0] == modifierClass &&
@@ -3052,8 +3093,11 @@ constructor(context: Context) : XposedModPack(context) {
 			ReflectedClass.ofIfPossible("androidx.compose.runtime.ParcelableSnapshotMutableIntState").clazz?.let { cls ->
 				composeStateGetIntMethod = cls.getDeclaredMethod("getIntValue")
 				composeStateSetIntMethod = cls.getDeclaredMethod("setIntValue", Int::class.javaPrimitiveType)
-				composePaddingVersionState = cls.getConstructor(Int::class.javaPrimitiveType).newInstance(0)
+				if (composePaddingVersionState == null) {
+					composePaddingVersionState = cls.getConstructor(Int::class.javaPrimitiveType).newInstance(0)
+				}
 			}
+			composePaddingApiResolved = true
 		} catch (t: Throwable) {
 			log("StatusbarMods: could not resolve Compose padding API", t)
 		}
@@ -3130,19 +3174,18 @@ constructor(context: Context) : XposedModPack(context) {
 				?.before(Pattern.compile("^(?:CutoutAwareShadeHeader|ExpandedShadeHeader)$"))
 				?.run { param ->
 					val isLandscape = isLandscapeStatusBar()
-					if (!isLandscape && composePaddingBaseModifiers.isEmpty()) return@run
+					if (!isLandscape && !composeHeaderPaddingApplied) return@run
 
 					if (isLandscape) {
 						try {
 							composePaddingVersionState?.let { composeStateGetIntMethod?.invoke(it) }
 						} catch (ignored: Throwable) {}
-						if (!hasCustomLandscapeShadePadding() && composePaddingBaseModifiers.isEmpty()) return@run
+						if (!hasCustomLandscapeShadePadding() && !composeHeaderPaddingApplied) return@run
 					}
 
 					val method = param.method as? Method ?: return@run
-					val modifierIndex = composePaddingModifierIndices.computeIfAbsent(method) { m ->
-						m.parameterTypes.indexOfFirst { it == modifierClass }
-					}
+					val meta = resolveComposeModifierMeta(method, modifierClass)
+					val modifierIndex = meta.modifierIndex
 					if (modifierIndex == -1) return@run
 
 					val rawModifier = param.args.getOrNull(modifierIndex)
@@ -3164,22 +3207,40 @@ constructor(context: Context) : XposedModPack(context) {
 							log("StatusbarMods: could not build Compose padding modifier", t)
 							null
 						} ?: return@run
-						composePaddingBaseModifiers[paddedModifier] = targetBase
+						synchronized(composePaddingBaseModifiers) {
+							if (composePaddingBaseModifiers.size >= 64) {
+								composePaddingBaseModifiers.clear()
+							}
+							composePaddingBaseModifiers[paddedModifier] = targetBase
+						}
+						composeHeaderPaddingApplied = true
 						param.args[modifierIndex] = paddedModifier
 						true
 					} else if (rawModifier != null && baseModifier != null && rawModifier !== baseModifier) {
+						composePaddingBaseModifiers.remove(rawModifier)
+						composeHeaderPaddingApplied = composePaddingBaseModifiers.isNotEmpty()
 						param.args[modifierIndex] = baseModifier
 						true
 					} else {
+						if (extraPadding == null && composePaddingBaseModifiers.isEmpty()) {
+							composeHeaderPaddingApplied = false
+						}
 						false
 					}
 
-					if (replaced && !param.method.name.endsWith("\$default") && modifierIndex < 10) {
-						val changedIndex = param.args.lastIndex
-						val changed = param.args.getOrNull(changedIndex) as? Int ?: return@run
-						val shift = 1 + modifierIndex * 3
-						if (shift + 1 < Int.SIZE_BITS) {
-							param.args[changedIndex] = changed and (0x3 shl shift).inv()
+					if (replaced) {
+						if (meta.changedIndex >= 0) {
+							val changed = param.args.getOrNull(meta.changedIndex) as? Int
+							val shift = 1 + (modifierIndex % 10) * 3
+							if (changed != null && shift + 1 < Int.SIZE_BITS) {
+								param.args[meta.changedIndex] = changed and (0x3 shl shift).inv()
+							}
+						}
+						if (rawModifier == null && meta.defaultIndex >= 0 && modifierIndex < Int.SIZE_BITS) {
+							val defaultMask = param.args.getOrNull(meta.defaultIndex) as? Int
+							if (defaultMask != null) {
+								param.args[meta.defaultIndex] = defaultMask and (1 shl modifierIndex).inv()
+							}
 						}
 					}
 				}
@@ -3192,7 +3253,9 @@ constructor(context: Context) : XposedModPack(context) {
 		val starter = mActivityStarter ?: return
 		val today = CalendarContract.CONTENT_URI.buildUpon().appendPath("time")
 		today.appendPath(System.currentTimeMillis().toString())
-		callMethod(starter, "postStartActivityDismissingKeyguard", Intent(Intent.ACTION_VIEW, today.build()), 0)
+		runCatching {
+			callMethod(starter, "postStartActivityDismissingKeyguard", Intent(Intent.ACTION_VIEW, today.build()), 0)
+		}
 	}
 
 	private fun launchBatteryUsage() {
@@ -3201,7 +3264,19 @@ constructor(context: Context) : XposedModPack(context) {
 			"com.android.settings",
 			"com.android.settings.Settings\$PowerUsageAdvancedActivity",
 		)
-		callMethod(starter, "postStartActivityDismissingKeyguard", intent, 0)
+		val launched = runCatching {
+			callMethod(starter, "postStartActivityDismissingKeyguard", intent, 0)
+		}.isSuccess
+		if (!launched) {
+			runCatching {
+				callMethod(
+					starter,
+					"postStartActivityDismissingKeyguard",
+					Intent(Intent.ACTION_POWER_USAGE_SUMMARY),
+					0,
+				)
+			}
+		}
 	}
 	//endregion
 
@@ -3264,12 +3339,36 @@ constructor(context: Context) : XposedModPack(context) {
 	}
 
 	private fun applyClockTextEffect(textView: TextView?) {
-		when (clockTextEffect) {
-			1 -> textView?.setShadowLayer(2.5f, 1.2f, 1.5f, 0x99000000.toInt())
-			2 -> textView?.setShadowLayer(1.2f, 0f, 0f, Color.BLACK)
-			else -> textView?.setShadowLayer(0f, 0f, 0f, 0)
+		StatusbarTextEffects.applyTo(textView, clockTextEffect)
+	}
+
+	private fun applyJetpackClockEffect() {
+		val view = mJetpackClockView ?: return
+		val density = view.resources?.displayMetrics?.density ?: return
+		if (hasAppliedClockEffect &&
+			lastClockEffectView?.get() === view &&
+			lastClockEffectColor == clockColor &&
+			lastClockEffectMode == clockTextEffect &&
+			lastClockEffectDensity == density
+		) {
+			return
 		}
-		textView?.invalidate()
+		val effect = StatusbarTextEffects.buildRenderEffect(clockColor, clockTextEffect, density)
+		view.setRenderEffect(effect)
+		val padPx = if (clockTextEffect != StatusbarTextEffects.EFFECT_NONE) {
+			kotlin.math.ceil(2f * density).toInt()
+		} else {
+			0
+		}
+		if (view.paddingEnd != padPx || view.paddingBottom != padPx) {
+			view.setPaddingRelative(0, 0, padPx, padPx)
+		}
+		view.invalidate()
+		hasAppliedClockEffect = true
+		lastClockEffectView = WeakReference(view)
+		lastClockEffectColor = clockColor
+		lastClockEffectMode = clockTextEffect
+		lastClockEffectDensity = density
 	}
 
 	private fun makeCompanionView(): TextView {
@@ -3333,6 +3432,7 @@ constructor(context: Context) : XposedModPack(context) {
 		mAfterClockView = after
 
 		registerCompanionFormatCallback()
+		applyJetpackClockEffect()
 		updateClockCompanionViews()
 		scheduleCompanionTick()
 		return container
@@ -3362,39 +3462,6 @@ constructor(context: Context) : XposedModPack(context) {
 	}
 
 	private fun updateClockCompanionViews() {
-		val effect: RenderEffect? = try {
-			val foreground = clockColor?.let {
-				RenderEffect.createColorFilterEffect(PorterDuffColorFilter(it, PorterDuff.Mode.SRC_IN))
-			}
-			when (clockTextEffect) {
-				1 -> {
-					val shadowFilter = PorterDuffColorFilter(0x99000000.toInt(), PorterDuff.Mode.SRC_IN)
-					val shadow = RenderEffect.createColorFilterEffect(shadowFilter)
-					val offsetShadow = RenderEffect.createOffsetEffect(1.5f, 2f, shadow)
-					val fg = foreground ?: RenderEffect.createOffsetEffect(0f, 0f)
-					RenderEffect.createBlendModeEffect(offsetShadow, fg, BlendMode.SRC_OVER)
-				}
-
-				2 -> {
-					val outlineFilter = PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN)
-					val blur = RenderEffect.createBlurEffect(1.2f, 1.2f, Shader.TileMode.DECAL)
-					val outline = RenderEffect.createColorFilterEffect(outlineFilter, blur)
-					val fg = foreground ?: RenderEffect.createOffsetEffect(0f, 0f)
-					RenderEffect.createBlendModeEffect(outline, fg, BlendMode.SRC_OVER)
-				}
-
-				else -> foreground
-			}
-		} catch (_: Throwable) {
-			clockColor?.let { RenderEffect.createColorFilterEffect(PorterDuffColorFilter(it, PorterDuff.Mode.SRC_IN)) }
-		}
-		mJetpackClockView?.setRenderEffect(effect)
-		mJetpackClockView?.invalidate()
-
-		applyClockTextEffect(mBeforeClockView)
-		applyClockTextEffect(mAfterClockView)
-		applyClockTextEffect(mClockView)
-
 		val before = mBeforeClockView
 		val after = mAfterClockView
 		if (before == null || after == null) return
@@ -3410,14 +3477,16 @@ constructor(context: Context) : XposedModPack(context) {
 		afterText.append(getFormattedString(mStringFormatAfter, mAfterSmall, mAfterClockColor))
 		after.text = fullHeightLineBox(afterText)
 		after.setTextColor(currentClockColor)
-		before.invalidate()
-		after.invalidate()
-		mClockContainer?.invalidate()
 
-		before.visibility = if (mStatusBarClockVisible && beforeContent.isNotEmpty()) View.VISIBLE else View.GONE
-		after.visibility = if (mStatusBarClockVisible && afterText.isNotEmpty()) View.VISIBLE else View.GONE
-		mClockContainer?.visibility = if (mStatusBarClockVisible) View.VISIBLE else View.GONE
-		scheduleHeightsUpdate()
+		val prevBeforeVis = before.visibility
+		val prevAfterVis = after.visibility
+		val newBeforeVis = if (mStatusBarClockVisible && beforeContent.isNotEmpty()) View.VISIBLE else View.GONE
+		val newAfterVis = if (mStatusBarClockVisible && afterText.isNotEmpty()) View.VISIBLE else View.GONE
+		before.visibility = newBeforeVis
+		after.visibility = newAfterVis
+		if (newBeforeVis != prevBeforeVis || newAfterVis != prevAfterVis) {
+			scheduleHeightsUpdate()
+		}
 	}
 
 	private fun getHostComposeView(composer: Any?): View? {
@@ -3673,6 +3742,15 @@ constructor(context: Context) : XposedModPack(context) {
 		outState["shadeHeaderView"] = mShadeHeaderView
 		outState["shadeHeaderController"] = mShadeHeaderController
 		outState["shadeHeaderCustomPaddingApplied"] = mShadeHeaderCustomPaddingApplied
+		outState["composePaddingVersionState"] = composePaddingVersionState
+		outState["composePaddingVersion"] = composePaddingVersion
+		outState["composeHeaderPaddingApplied"] = composeHeaderPaddingApplied
+		outState["lastStatusBarRotation"] = lastStatusBarRotation
+		synchronized(composePaddingBaseModifiers) {
+			if (composePaddingBaseModifiers.isNotEmpty()) {
+				outState["composePaddingBaseModifiers"] = IdentityHashMap(composePaddingBaseModifiers)
+			}
+		}
 		outState["aodNic"] = AODNIC
 		outState["sbNic"] = SBNIC
 		outState["nicView"] = mNicView?.get()
@@ -3713,6 +3791,17 @@ constructor(context: Context) : XposedModPack(context) {
 		mShadeHeaderView = savedState["shadeHeaderView"] as? View
 		mShadeHeaderController = savedState["shadeHeaderController"]
 		mShadeHeaderCustomPaddingApplied = savedState["shadeHeaderCustomPaddingApplied"] as? Boolean ?: false
+		composePaddingVersionState = savedState["composePaddingVersionState"]
+		composePaddingVersion = savedState["composePaddingVersion"] as? Int ?: 0
+		composeHeaderPaddingApplied = savedState["composeHeaderPaddingApplied"] as? Boolean ?: false
+		lastStatusBarRotation = savedState["lastStatusBarRotation"] as? Int ?: -1
+		@Suppress("UNCHECKED_CAST")
+		(savedState["composePaddingBaseModifiers"] as? Map<Any, Any>)?.let { saved ->
+			synchronized(composePaddingBaseModifiers) {
+				composePaddingBaseModifiers.clear()
+				composePaddingBaseModifiers.putAll(saved)
+			}
+		}
 		AODNIC = savedState["aodNic"]
 		SBNIC = savedState["sbNic"]
 		mNicView = (savedState["nicView"] as? View)?.let { WeakReference(it) }
@@ -3739,9 +3828,28 @@ constructor(context: Context) : XposedModPack(context) {
 
 		attachNotificationHierarchyListener()
 		attachChipHierarchyListeners()
+		mPhoneStatusbarView?.let {
+			it.removeOnLayoutChangeListener(phoneBarLayoutListener)
+			it.addOnLayoutChangeListener(phoneBarLayoutListener)
+		}
+		mLeftVerticalSplitContainer?.let {
+			it.removeOnLayoutChangeListener(splitContainerLayoutListener)
+			it.addOnLayoutChangeListener(splitContainerLayoutListener)
+		}
+		mShadeHeaderView?.let {
+			it.removeOnLayoutChangeListener(shadeHeaderLayoutListener)
+			it.addOnLayoutChangeListener(shadeHeaderLayoutListener)
+		}
+		mOngoingChipComposeView?.let {
+			it.removeOnLayoutChangeListener(ongoingChipLayoutListener)
+			it.addOnLayoutChangeListener(ongoingChipLayoutListener)
+		}
 		registerCompanionFormatCallback()
 		registerBuildNumberFormatCallback()
-		if (isJetpackClock) scheduleCompanionTick(restart = true)
+		if (isJetpackClock) {
+			applyJetpackClockEffect()
+			scheduleCompanionTick(restart = true)
+		}
 	}
 
 	private fun removeStaleView(saved: Any?) {
@@ -3751,7 +3859,20 @@ constructor(context: Context) : XposedModPack(context) {
 
 	override fun onUnloaded() {
 		runCatching { mContext.unregisterReceiver(mAppProfileSwitchReceiver) }
+		mPhoneStatusbarView?.removeOnLayoutChangeListener(phoneBarLayoutListener)
+		mLeftVerticalSplitContainer?.removeOnLayoutChangeListener(splitContainerLayoutListener)
+		mShadeHeaderView?.removeOnLayoutChangeListener(shadeHeaderLayoutListener)
+		mOngoingChipComposeView?.removeOnLayoutChangeListener(ongoingChipLayoutListener)
+		mPhoneStatusbarView?.removeCallbacks(mSetHeightsRunnable)
 		mainHandler.removeCallbacksAndMessages(null)
+		mJetpackClockView?.setRenderEffect(null)
+		mJetpackClockView?.setPaddingRelative(0, 0, 0, 0)
+		hasAppliedClockEffect = false
+		lastClockEffectView = null
+		StatusbarTextEffects.applyTo(mClockView, StatusbarTextEffects.EFFECT_NONE)
+		StatusbarTextEffects.applyTo(mBeforeClockView, StatusbarTextEffects.EFFECT_NONE)
+		StatusbarTextEffects.applyTo(mAfterClockView, StatusbarTextEffects.EFFECT_NONE)
+		mClockView?.let { runCatching { removeAdditionalInstanceField(it, "stringFormatCallBack") } }
 		mCompanionTickScheduled = false
 		mCompanionFormatCallback = null
 		mBuildNumberFormatCallback = null
@@ -3766,7 +3887,11 @@ constructor(context: Context) : XposedModPack(context) {
 		nicUseIncreasedIconScaleField = null
 		sbivGetIconScaleIncreasedMethod = null
 		viewSetMeasuredDimensionMethod = null
-		composePaddingModifierIndices.clear()
+		composeModifierMetaCache.clear()
+		composePaddingBaseModifiers.clear()
+		composeWrappedModifiers.clear()
+		composeClickHandlers.clear()
+		composePaddingVersionState = null
 		clearDimenCaches()
 		unregisterVoDataCallback()
 		tmVoMethodsResolved = false

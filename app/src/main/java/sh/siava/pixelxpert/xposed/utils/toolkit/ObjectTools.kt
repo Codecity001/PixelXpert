@@ -1,14 +1,13 @@
 package sh.siava.pixelxpert.xposed.utils.toolkit
 
-import android.graphics.Color
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import androidx.annotation.ColorInt
 import androidx.annotation.Nullable
 import org.objenesis.ObjenesisHelper
-import sh.siava.pixelxpert.xposed.utils.NetworkTraffic
 import sh.siava.pixelxpert.xposed.utils.reflection.ReflectedClass
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection
 import java.text.DecimalFormat
@@ -91,7 +90,7 @@ object ObjectTools {
 
 		if (textColor != null) {
 			spanSizeString.setSpan(
-				NetworkTraffic.TrafficStyle(textColor),
+				ForegroundColorSpan(textColor),
 				0,
 				(formattedData).length,
 				Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
