@@ -12,8 +12,6 @@ import android.os.Looper
 import android.os.Message
 import android.os.SystemClock
 import android.text.SpannableStringBuilder
-import android.text.TextPaint
-import android.text.style.CharacterStyle
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.Gravity
@@ -41,8 +39,7 @@ import java.lang.ref.WeakReference
  * sits under the shared auto-hide threshold.
  *
  * The configuration is static-like (companion) state shared by every instance
- * so the status-bar and QS copies always agree, and the shadowed text span the
- * formatters apply lives here as the nested [TrafficStyle] class.
+ * so the status-bar and QS copies always agree.
  */
 @SuppressLint("ViewConstructor")
 class NetworkTraffic private constructor(context: Context, attrs: AttributeSet?, defStyle: Int, onStatusbar: Boolean) :
@@ -316,6 +313,7 @@ class NetworkTraffic private constructor(context: Context, attrs: AttributeSet?,
 	fun update() {
 		if (mAttached) {
 			totalRxBytes = TrafficStats.getTotalRxBytes()
+			totalTxBytes = TrafficStats.getTotalTxBytes()
 			lastUpdateTime = SystemClock.elapsedRealtime()
 			clearHandlerCallbacks()
 			mTrafficHandler.sendEmptyMessage(1)
@@ -341,12 +339,7 @@ class NetworkTraffic private constructor(context: Context, attrs: AttributeSet?,
 	}
 
 	protected fun applyTextEffect() {
-		when (textEffect) {
-			1 -> mTextView.setShadowLayer(2f, 1f, 1.5f, 0x99000000.toInt())
-			2 -> mTextView.setShadowLayer(1.2f, 0f, 0f, Color.BLACK)
-			else -> mTextView.setShadowLayer(0f, 0f, 0f, 0)
-		}
-		mTextView.invalidate()
+		StatusbarTextEffects.applyTo(mTextView, textEffect)
 		postInvalidate()
 	}
 
@@ -417,11 +410,9 @@ class NetworkTraffic private constructor(context: Context, attrs: AttributeSet?,
 			lastParamUpdate = SystemClock.elapsedRealtime()
 			SBInstance?.get()?.mTextView?.post {
 				SBInstance?.get()?.applyTextEffect()
-				SBInstance?.get()?.update()
 			}
 			QSInstance?.get()?.mTextView?.post {
 				QSInstance?.get()?.applyTextEffect()
-				QSInstance?.get()?.update()
 			}
 		}
 
@@ -451,13 +442,6 @@ class NetworkTraffic private constructor(context: Context, attrs: AttributeSet?,
 					QSInstance?.get()?.updateTrafficDrawable()
 				}
 			}
-		}
-	}
-
-	class TrafficStyle(@param:ColorInt private val textColor: Int) : CharacterStyle() {
-		override fun updateDrawState(textPaint: TextPaint) {
-			// Simple color span without shadow layer to keep text sharp
-			textPaint.color = textColor
 		}
 	}
 }
