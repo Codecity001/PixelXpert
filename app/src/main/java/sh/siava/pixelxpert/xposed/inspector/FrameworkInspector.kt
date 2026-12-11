@@ -188,6 +188,16 @@ object FrameworkInspector {
 		frameworkItems.add(
 			InspectionUtils.checkMethod(
 				loader,
+				"com.android.internal.policy.SystemBarUtils",
+				"getStatusBarHeightForRotation",
+				"SystemBarUtils#getStatusBarHeightForRotation (Statusbar Rotation Height Guard)",
+				utilized = true,
+			),
+		)
+
+		frameworkItems.add(
+			InspectionUtils.checkMethod(
+				loader,
 				"com.android.server.wm.utils.WmDisplayCutout",
 				"getDisplayCutout",
 				"WmDisplayCutout#getDisplayCutout (Cutout Size Override)",
