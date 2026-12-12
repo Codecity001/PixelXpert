@@ -1,3 +1,32 @@
+**v6.1.4**
+- **New Features**
+  - Home Screen Double-Tap: Add a customizable double-tap gesture on the Pixel Launcher home screen with subtle vibration feedback (credits: PixelXpertNext)
+  - Desktop Windowing: Add an option to hide the top app handle bar in desktop/windowed mode (credits: PixelXpertNext)
+  - Recents "Clear All" Button: Redesign the button to match Pixel's native pill style, add an equal-width layout option, and show a warning if Pixel Launcher Enhanced is installed to avoid duplicate buttons (adapted from Pixel Launcher Enhanced / DrDisagree)
+
+- **App & UI Improvements**
+  - Reorganize settings into cleaner categories (Display, Power & flashlight, Sound & notifications, and Gestures & buttons) and remove obsolete Icon Packs (credits: PixelXpertNext)
+  - Fix in-app language selection and add a "System default" option (credits: PixelXpertNext)
+  - Polish the color picker dialog with better hex validation, clearer swatch borders, a reset button, and fix a bug where some custom colors could save as transparent
+
+- **Performance & Smoothness**
+  - Reduce lag and stutter when pulling down the Quick Settings panel
+  - Speed up Always-On Display (AOD) and status bar notification icon updates, and prevent slowdown after module reloads
+
+- **Status Bar & Quick Settings Fixes**
+  - Fix Quick Settings tile title and subtitle text scaling (credits: PixelXpertNext)
+  - Keep status bar height consistent in landscape, preserve stock rounded-corner padding when padding sliders are at default, and improve tablet, camera cutout, and right-to-left (RTL) layout handling
+  - Fix layout glitches in double-row status bar mode, ongoing activity chips, and the "Hide Cutout" option
+  - Make VoLTE and VoWiFi icons more reliable, and improve clock & network speed text shadow/outline effects and speed updates
+  - Improve Always-On Display (AOD) notification icon limit spacing so custom icon counts don't clip or shrink unexpectedly
+
+- **Other Fixes**
+  - Fix a system freeze that could happen when using screen-off flashlight shortcuts (credits: PixelXpertNext)
+  - Fix a crash when using the advanced power menu (credits: PixelXpertNext)
+  - Fix navbar cursor keys getting stuck on screen and make sure they hide on the lock screen (credits: PixelXpertNext)
+  - Fix status bar touch gestures not registering properly on newer Android builds (credits: PixelXpertNext)
+  - Expand Hook Auditor checks to cover status bar, Quick Settings header, AOD, and screen height tweaks  
+  
 **v6.1.3**
 - Defer power-key screen wake until single, long, or double-press gestures resolve to prevent screen flashes on screen-off remaps (credits: PixelXpertNext)
 - Prevent remapped power button gestures from locking an already unlocked screen using `getMaxMultiPressCount` and `beganFromNonInteractive` (credits: PixelXpertNext)
