@@ -427,6 +427,7 @@
     <string name="changelog_title">Καταγραφή αλλαγών</string>
     <string name="own_prefs_header">Ρυθμίσεις</string>
     <string name="language_title">Γλώσσα</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Επιπλέον χειρονομίες γραμμής πλοήγησης</string>
     <string name="gesture_nav_long_swipe_fc_title">Σύρετε στο επάνω μέρος της οθόνης για να σκοτώσετε την εφαρμογή στο προσκήνιο</string>
     <string name="gesture_nav_left_swipe_up_title">Ενέργεια ολίσθησης προς τα επάνω από τα αριστερά του Navbar</string>

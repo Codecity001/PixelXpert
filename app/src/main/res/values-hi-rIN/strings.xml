@@ -427,6 +427,7 @@
     <string name="changelog_title">बदलाव का</string>
     <string name="own_prefs_header">AOSPMods सेटिंग</string>
     <string name="language_title">भाषा चुनें</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">नेविगेशन बार के लिए अतिरिक्त जेस्चर</string>
     <string name="gesture_nav_long_swipe_fc_title">अग्रभूमि ऐप से बाहर निकलने के लिए स्क्रीन के शीर्ष पर स्वाइप करें</string>
     <string name="gesture_nav_left_swipe_up_title">नेवबार में बाईं ओर से ऊपर की ओर स्वाइप करें</string>

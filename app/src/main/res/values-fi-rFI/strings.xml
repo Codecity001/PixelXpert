@@ -427,6 +427,7 @@
     <string name="changelog_title">Muutosloki</string>
     <string name="own_prefs_header">asetukset</string>
     <string name="language_title">Kieli</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Ylimääräiset navigointipalkin eleet</string>
     <string name="gesture_nav_long_swipe_fc_title">Pyyhkäise näytön yläosaan tappaaksesi etualan sovelluksen</string>
     <string name="gesture_nav_left_swipe_up_title">Pyyhkäise ylöspäin navigointipalkin vasemmalta puolelta</string>

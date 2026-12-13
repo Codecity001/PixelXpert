@@ -427,6 +427,7 @@
     <string name="changelog_title">Dziennik zmian</string>
     <string name="own_prefs_header">Ustawienia AOSPMods</string>
     <string name="language_title">Język</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Dodatkowe gesty paska nawigacyjnego</string>
     <string name="gesture_nav_long_swipe_fc_title">Przesuń palcem w górę ekranu, aby zabić aplikację na pierwszym planie</string>
     <string name="gesture_nav_left_swipe_up_title">Przesuń w górę akcję z lewej strony paska nawigacyjnego</string>

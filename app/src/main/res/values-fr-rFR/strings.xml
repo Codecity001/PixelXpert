@@ -427,6 +427,7 @@
     <string name="changelog_title">Journal des modifications</string>
     <string name="own_prefs_header">Paramètre d’AOSPMods</string>
     <string name="language_title">Langues</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Plus de gestes pour la barre de navigation</string>
     <string name="gesture_nav_long_swipe_fc_title">Balayer vers le haut pour forcer l’arrêt de l’application au premier plan</string>
     <string name="gesture_nav_left_swipe_up_title">Balayage depuis la gauche de la barre de navigation</string>

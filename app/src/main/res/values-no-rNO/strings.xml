@@ -427,6 +427,7 @@
     <string name="changelog_title">Endringslogg</string>
     <string name="own_prefs_header">Innstillinger</string>
     <string name="language_title">Språk</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Ekstra navigasjonslinjebevegelser</string>
     <string name="gesture_nav_long_swipe_fc_title">Sveip til toppen av skjermen for å drepe forgrunnsappen</string>
     <string name="gesture_nav_left_swipe_up_title">Sveip handlingen opp fra venstre for Navbar</string>

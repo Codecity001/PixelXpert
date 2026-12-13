@@ -427,6 +427,7 @@
     <string name="changelog_title">Евиденција промена</string>
     <string name="own_prefs_header">Подешавања</string>
     <string name="language_title">Језик</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Додатни покрети</string>
     <string name="gesture_nav_long_swipe_fc_title">Превуците до врха екрана да бисте принудно зауставили апликацију</string>
     <string name="gesture_nav_left_swipe_up_title">Превлачење нагоре с леве стране траке за навигацију</string>

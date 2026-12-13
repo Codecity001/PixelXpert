@@ -427,6 +427,7 @@
     <string name="changelog_title">Változási napló</string>
     <string name="own_prefs_header">Beállítások</string>
     <string name="language_title">Nyelv</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Extra navigációs sáv gesztusok</string>
     <string name="gesture_nav_long_swipe_fc_title">Csúsztassa az ujját a képernyő tetejére az előtérbeli alkalmazás leállításához</string>
     <string name="gesture_nav_left_swipe_up_title">Csúsztassa felfelé a műveletet a Navbar bal oldaláról</string>

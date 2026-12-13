@@ -427,6 +427,7 @@
     <string name="changelog_title">История изменений</string>
     <string name="own_prefs_header">Настройки</string>
     <string name="language_title">Выберите язык</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Дополнительные жесты</string>
     <string name="gesture_nav_long_swipe_fc_title">Проведите вверх по экрану, чтобы закрыть приложение</string>
     <string name="gesture_nav_left_swipe_up_title">Свайп вверх слева в панели жестов</string>

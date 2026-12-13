@@ -427,6 +427,7 @@
     <string name="changelog_title">Wijzigingslog</string>
     <string name="own_prefs_header">AOSPMods-instellingen</string>
     <string name="language_title">Taal</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Extra navigatiebalkgebaren</string>
     <string name="gesture_nav_long_swipe_fc_title">Veeg naar de bovenkant van het scherm om de app op de voorgrond te sluiten</string>
     <string name="gesture_nav_left_swipe_up_title">Veeg actie omhoog vanaf de linkerkant van de navigatiebalk</string>

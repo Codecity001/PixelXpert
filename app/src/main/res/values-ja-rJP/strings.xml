@@ -427,6 +427,7 @@
     <string name="changelog_title">変更履歴</string>
     <string name="own_prefs_header">AOSPModsの設定</string>
     <string name="language_title">言語</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">ナビゲーションバーの追加ジェスチャー</string>
     <string name="gesture_nav_long_swipe_fc_title">画面を上にスワイプしてフォアグラウンドアプリを終了します</string>
     <string name="gesture_nav_left_swipe_up_title">ナビゲーションバーの左から上にスワイプ</string>

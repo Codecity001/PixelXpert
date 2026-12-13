@@ -427,6 +427,7 @@
     <string name="changelog_title">Журнал змін</string>
     <string name="own_prefs_header">Налаштування</string>
     <string name="language_title">Мова</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Додаткові жести панелі навігації</string>
     <string name="gesture_nav_long_swipe_fc_title">Проведіть пальцем до верху екрана, щоб закрити програму на передньому плані</string>
     <string name="gesture_nav_left_swipe_up_title">Проведіть пальцем угору зліва від навігаційної панелі</string>

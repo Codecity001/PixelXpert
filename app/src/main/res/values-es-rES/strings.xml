@@ -427,6 +427,7 @@
     <string name="changelog_title">Lista de cambios</string>
     <string name="own_prefs_header">Configuración de AOSPMods</string>
     <string name="language_title">Idioma</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Gestos adicionales de la barra de navegación</string>
     <string name="gesture_nav_long_swipe_fc_title">Deslice hacia la parte superior de la pantalla para eliminar la aplicación en primer plano</string>
     <string name="gesture_nav_left_swipe_up_title">Acción de deslizar hacia arriba desde la izquierda de la barra de navegación</string>

@@ -427,6 +427,7 @@
     <string name="changelog_title">Seznam změn</string>
     <string name="own_prefs_header">Nastavení</string>
     <string name="language_title">Jazyk</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Extra gesta navigační lišty</string>
     <string name="gesture_nav_long_swipe_fc_title">Přejetím do horní části obrazovky ukončíte aplikaci v popředí</string>
     <string name="gesture_nav_left_swipe_up_title">Přejetím prstem nahoru zleva od navigační lišty</string>

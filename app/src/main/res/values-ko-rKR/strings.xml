@@ -427,6 +427,7 @@
     <string name="changelog_title">변경 사항</string>
     <string name="own_prefs_header">AOSPMods 설정</string>
     <string name="language_title">언어</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">추가 네비게이션 바 제스쳐</string>
     <string name="gesture_nav_long_swipe_fc_title">화면 상단까지 스와이프하여 현재 앱 종료</string>
     <string name="gesture_nav_left_swipe_up_title">네비게이션 바 왼쪽 영역에서 쓸어올림</string>

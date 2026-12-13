@@ -427,6 +427,7 @@
     <string name="changelog_title">Nhật ký thay đổi</string>
     <string name="own_prefs_header">Cài đặt AOSPMods</string>
     <string name="language_title">Ngôn ngữ</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Cử chỉ bổ sung cho thanh điều hướng</string>
     <string name="gesture_nav_long_swipe_fc_title">Vuốt lên trên để tắt ứng dụng</string>
     <string name="gesture_nav_left_swipe_up_title">Vuốt lên từ bên trái thanh điều hướng</string>

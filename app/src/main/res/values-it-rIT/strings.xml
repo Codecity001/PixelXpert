@@ -427,6 +427,7 @@
     <string name="changelog_title">Registro delle modifiche</string>
     <string name="own_prefs_header">Impostazioni AOSPMods</string>
     <string name="language_title">Lingua</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Extra gestures NavBar</string>
     <string name="gesture_nav_long_swipe_fc_title">Scorri dalla parte superiore dello schermo per terminare l\'app in primo piano</string>
     <string name="gesture_nav_left_swipe_up_title">Scorri verso l\'alto dal lato sinistro della NavBar</string>

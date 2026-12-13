@@ -427,6 +427,7 @@
     <string name="changelog_title">تغییرات</string>
     <string name="own_prefs_header">تنظیمات AOSPMods</string>
     <string name="language_title">زبان</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">حرکات از پایین صفحه</string>
     <string name="gesture_nav_long_swipe_fc_title">بستن برنامه با کشیدن بالا از پایین تا بالای صفحه</string>
     <string name="gesture_nav_left_swipe_up_title">کشیدن بالا از سمت چپ پایین</string>

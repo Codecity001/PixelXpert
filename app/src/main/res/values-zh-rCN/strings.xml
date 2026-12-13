@@ -427,6 +427,7 @@
     <string name="changelog_title">更新日志</string>
     <string name="own_prefs_header">AOSP Mods 设置</string>
     <string name="language_title">语言(Language)</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">更多导航栏手势</string>
     <string name="gesture_nav_long_swipe_fc_title">上滑至屏幕顶部杀死前台APP</string>
     <string name="gesture_nav_left_swipe_up_title">左侧上滑动作</string>

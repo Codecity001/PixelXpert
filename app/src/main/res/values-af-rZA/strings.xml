@@ -427,6 +427,7 @@
     <string name="changelog_title">Veranderlogboek</string>
     <string name="own_prefs_header">Instellings</string>
     <string name="language_title">Taal</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Ekstra navigasiebalkgebare</string>
     <string name="gesture_nav_long_swipe_fc_title">Swiep na bokant van die skerm om die voorgrond-app dood te maak</string>
     <string name="gesture_nav_left_swipe_up_title">Swiep op aksie van links van Navbar</string>

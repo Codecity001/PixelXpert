@@ -427,6 +427,7 @@
     <string name="changelog_title">Änderungsprotokoll</string>
     <string name="own_prefs_header">AOSPMods-Einstellungen</string>
     <string name="language_title">Sprache auswählen</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Zusätzliche Gesten für die Navigationsleiste</string>
     <string name="gesture_nav_long_swipe_fc_title">Streichen Sie zum oberen Bildschirmrand, um die Vordergrund-App zu beenden</string>
     <string name="gesture_nav_left_swipe_up_title">Aktion von links in der Navbar nach oben wischen</string>

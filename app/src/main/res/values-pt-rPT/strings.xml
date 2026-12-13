@@ -427,6 +427,7 @@
     <string name="changelog_title">Alterações</string>
     <string name="own_prefs_header">Definições da app</string>
     <string name="language_title">Idioma</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Gestos extra na barra de navegação</string>
     <string name="gesture_nav_long_swipe_fc_title">Arrastar até ao topo do ecrã para terminar app em segundo plano</string>
     <string name="gesture_nav_left_swipe_up_title">Arrastar para cima desde o lado esquerdo da barra</string>

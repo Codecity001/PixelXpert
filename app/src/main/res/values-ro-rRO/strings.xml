@@ -427,6 +427,7 @@
     <string name="changelog_title">Jurnalul modificărilor</string>
     <string name="own_prefs_header">Setări AOSPMods</string>
     <string name="language_title">Limbă</string>
+    <string name="system_default">System default</string>
     <string name="gesture_nav_extra_cat">Gesturi suplimentare bară de navigare</string>
     <string name="gesture_nav_long_swipe_fc_title">Glisează în partea de sus a ecranului pentru a închide aplicația din prim-plan</string>
     <string name="gesture_nav_left_swipe_up_title">Glisare în sus din stânga barei de navigare</string>
