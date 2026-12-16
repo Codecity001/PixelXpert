@@ -116,6 +116,7 @@ class ScreenOffKeys(context: Context) : XposedModPack(context) {
 			AnimateFlashlight = Xprefs.getBoolean("AnimateFlashlight", false)
 			//noinspection ResultOfMethodCallIgnored
 			SystemUtils.CameraManager() // init CameraManager to listen to flash status
+			if (windowMan != null) syncCameraDoubleTapPowerEnabled(syncStockOnDefault = true)
 		} catch (ignored: Throwable) {
 		}
 	}
@@ -172,12 +173,7 @@ class ScreenOffKeys(context: Context) : XposedModPack(context) {
 				.after("enableScreen")
 				.run { param ->
 					windowMan = param.thisObject
-
-					setObjectField(
-						getObjectField(param.thisObject, "mGestureLauncherService"),
-						"mCameraDoubleTapPowerEnabled",
-						true,
-					)
+					syncCameraDoubleTapPowerEnabled(syncStockOnDefault = false)
 				}
 
 			PhoneWindowManagerClass
@@ -356,6 +352,17 @@ class ScreenOffKeys(context: Context) : XposedModPack(context) {
 
 		val newLevel = SystemUtils.getFlashlightLevel(SystemUtils.getFlashStrengthPCT() + step)
 		SystemUtils.setFlash(true, newLevel, false)
+	}
+
+	private fun syncCameraDoubleTapPowerEnabled(syncStockOnDefault: Boolean) {
+		val gls = runCatching { getObjectField(windowMan, "mGestureLauncherService") }.getOrNull() ?: return
+		val customDoublePress = doublePressPowerButtonScreenOff != PHYSICAL_ACTION_DEFAULT ||
+			doublePressPowerButtonScreenOn != PHYSICAL_ACTION_DEFAULT
+		if (customDoublePress) {
+			setObjectField(gls, "mCameraDoubleTapPowerEnabled", true)
+		} else if (syncStockOnDefault) {
+			runCatching { callMethod(gls, "updateCameraDoubleTapPowerEnabled") }
+		}
 	}
 
 	private fun resolveAction(keyCode: Int, screenIsOn: Boolean, initCamera: Boolean = true): Int = when (keyCode) {
