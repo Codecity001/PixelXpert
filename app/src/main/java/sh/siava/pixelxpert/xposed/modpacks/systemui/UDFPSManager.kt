@@ -12,17 +12,20 @@ import sh.siava.pixelxpert.xposed.utils.reflection.ReflectedClass
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.getObjectField
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.setObjectField
 import sh.siava.pixelxpert.xposed.utils.toolkit.ObjectTools.getStateFlowImplOf
+import java.util.Collections
+import java.util.WeakHashMap
 
 /**
  * Hides the under-display fingerprint icon and/or the background circle on
  * the keyguard.
  *
- * The alpha of both `ImageView`s inside `DeviceEntryIconView` is driven from
- * the two preferences (with a forced refresh when either key changes), and
- * when only the circle is hidden the `useBackgroundProtection` state flow of
- * the view model is swapped for one pinned to false. The view is also kept
- * stacked above the wallpaper subject by forcing `z` on attach and on every
- * layout pass.
+ * The alpha of both `ImageView`s inside each `DeviceEntryIconView` (plus any
+ * `BackgroundBlurDrawable` attached to `bgView.background` on blur-enabled
+ * devices) is driven from the two preferences (with a forced refresh when
+ * either key changes), and when only the circle is hidden the
+ * `useBackgroundProtection` state flow of the view model is swapped for one
+ * pinned to false. Each view is also kept stacked above the wallpaper subject
+ * by forcing `z` on attach and on every layout pass.
  */
 @SystemUIModPack
 class UDFPSManager(context: Context) : XposedModPack(context) {
@@ -34,11 +37,22 @@ class UDFPSManager(context: Context) : XposedModPack(context) {
 		private var transparentFG = false
 	}
 
-	private var mDeviceEntryIconView: View? = null
+	private val mViews = Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap<View, Boolean>()))
 	private var mDeviceEntryIconViewModel: Any? = null
-	private var mAttachListener: View.OnAttachStateChangeListener? = null
-	private var mLayoutListener: View.OnLayoutChangeListener? = null
 	private var ReadonlyStateFlowClass: ReflectedClass? = null
+	private val mAttachListener =
+		object : View.OnAttachStateChangeListener {
+			override fun onViewAttachedToWindow(v: View) {
+				v.setZ(100f)
+				if (transparentBG || transparentFG) {
+					(getObjectField(v, "bgView") as ImageView).background?.alpha = TRANSPARENT
+				}
+			}
+
+			override fun onViewDetachedFromWindow(v: View) {
+			}
+		}
+	private val mLayoutListener = View.OnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> v.setZ(100f) }
 
 	@Suppress("SENSELESS_COMPARISON")
 	override fun onPreferenceUpdated(vararg key: String?) {
@@ -76,58 +90,43 @@ class UDFPSManager(context: Context) : XposedModPack(context) {
 	}
 
 	override fun onSaveHotReloadState(outState: MutableMap<String, Any?>) {
-		mDeviceEntryIconView?.let { outState["view"] = it }
+		val views = synchronized(mViews) { mViews.toList() }
+		if (views.isNotEmpty()) outState["views"] = views
 		mDeviceEntryIconViewModel?.let { outState["viewModel"] = it }
 	}
 
 	override fun onRestoreHotReloadState(savedState: Map<String, Any?>) {
 		mDeviceEntryIconViewModel = savedState["viewModel"]
 		applyBackgroundProtection()
-		(savedState["view"] as? View)?.let { adoptView(it) }
+		(savedState["views"] as? List<*>)?.filterIsInstance<View>()?.forEach { adoptView(it) }
 	}
 
 	override fun onUnloaded() {
-		detachView()
+		detachViews()
 		mDeviceEntryIconViewModel = null
 	}
 
 	private fun adoptView(view: View) {
-		if (mDeviceEntryIconView !== view) {
-			detachView()
-			mDeviceEntryIconView = view
-
-			val attachListener =
-				object : View.OnAttachStateChangeListener {
-					override fun onViewAttachedToWindow(v: View) {
-						v.setZ(100f)
-					}
-
-					override fun onViewDetachedFromWindow(v: View) {
-					}
-				}
-			view.addOnAttachStateChangeListener(attachListener)
-			mAttachListener = attachListener
-
-			val layoutListener =
-				View.OnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> v.setZ(100f) }
-			view.addOnLayoutChangeListener(layoutListener)
-			mLayoutListener = layoutListener
+		if (mViews.add(view)) {
+			view.addOnAttachStateChangeListener(mAttachListener)
+			view.addOnLayoutChangeListener(mLayoutListener)
 		}
 
 		view.setZ(100f)
-		setUDFPSGraphics(false)
+		applyUDFPSGraphics(view, false)
 	}
 
-	private fun detachView() {
-		val view = mDeviceEntryIconView
-		val attachListener = mAttachListener
-		val layoutListener = mLayoutListener
-
-		if (view != null) {
+	private fun detachViews() {
+		val views = synchronized(mViews) {
+			val copy = mViews.toList()
+			mViews.clear()
+			copy
+		}
+		for (view in views) {
 			val removeListeners =
 				Runnable {
-					attachListener?.let { view.removeOnAttachStateChangeListener(it) }
-					layoutListener?.let { view.removeOnLayoutChangeListener(it) }
+					view.removeOnAttachStateChangeListener(mAttachListener)
+					view.removeOnLayoutChangeListener(mLayoutListener)
 				}
 			if (Looper.myLooper() == Looper.getMainLooper()) {
 				removeListeners.run()
@@ -135,14 +134,10 @@ class UDFPSManager(context: Context) : XposedModPack(context) {
 				view.post(removeListeners)
 			}
 		}
-
-		mAttachListener = null
-		mLayoutListener = null
-		mDeviceEntryIconView = null
 	}
 
 	private fun applyBackgroundProtection() {
-		if (!(transparentBG && !transparentFG)) return
+		if (!transparentBG && !transparentFG) return
 
 		val viewModel = mDeviceEntryIconViewModel ?: return
 		val flowClass = ReadonlyStateFlowClass?.clazz ?: return
@@ -157,29 +152,28 @@ class UDFPSManager(context: Context) : XposedModPack(context) {
 		}
 	}
 
-	/** @noinspection ConstantValue*/
 	private fun setUDFPSGraphics(force: Boolean) {
-		if (mDeviceEntryIconView == null) return
+		val views = synchronized(mViews) { mViews.toList() }
+		for (view in views) {
+			applyUDFPSGraphics(view, force)
+		}
+	}
 
+	/** @noinspection ConstantValue*/
+	private fun applyUDFPSGraphics(
+		view: View,
+		force: Boolean,
+	) {
 		if (transparentFG || force) {
-			(getObjectField(mDeviceEntryIconView, "iconView") as ImageView)
-				.setImageAlpha(
-					if (transparentFG) {
-						TRANSPARENT
-					} else {
-						OPAQUE
-					},
-				)
+			(getObjectField(view, "iconView") as ImageView).setImageAlpha(
+				if (transparentFG) TRANSPARENT else OPAQUE,
+			)
 		}
 		if (transparentFG || transparentBG || force) {
-			(getObjectField(mDeviceEntryIconView, "bgView") as ImageView)
-				.setImageAlpha(
-					if (transparentFG || transparentBG) {
-						TRANSPARENT
-					} else {
-						OPAQUE
-					},
-				)
+			val alpha = if (transparentFG || transparentBG) TRANSPARENT else OPAQUE
+			val bgView = getObjectField(view, "bgView") as ImageView
+			bgView.setImageAlpha(alpha)
+			bgView.background?.alpha = alpha
 		}
 	}
 }
