@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Process
+import android.view.Display
 import android.view.MotionEvent
 import android.widget.Toast
 import io.github.libxposed.api.XposedModuleInterface
@@ -384,8 +385,10 @@ class CustomNavGestures(context: Context) : XposedModPack(context) {
 	}
 
 	private fun goBack() {
-		val proxy = getSystemUiProxy()
-		if (proxy != null) {
+		val proxy = getSystemUiProxy() ?: return
+		runCatching {
+			callMethod(proxy, "onBackEvent", null, Display.DEFAULT_DISPLAY)
+		}.onFailure {
 			callMethod(proxy, "onBackPressed")
 		}
 	}
