@@ -1,7 +1,6 @@
 package sh.siava.pixelxpert.xposed.modpacks.systemui
 
 import android.annotation.SuppressLint
-import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -55,7 +54,6 @@ class KeyguardMods(context: Context) : XposedModPack(context) {
 		const val EXTRA_MAX_CHARGING_VOLTAGE = "max_charging_voltage"
 		const val EXTRA_TEMPERATURE = "temperature"
 
-		private val WALLPAPER_DIM_AMOUNT_DIMMED: Any = 0.6F // DefaultDeviceEffectsApplier
 		private val isRenderingShortcut: ThreadLocal<Boolean> = ThreadLocal.withInitial { false }
 
 		private var ShowChargingInfo = false
@@ -368,18 +366,22 @@ class KeyguardMods(context: Context) : XposedModPack(context) {
 				}
 			}
 
-		ReflectedClass.of(WallpaperManager::class.java)
-			.after("getWallpaperDimAmount")
-			.run { param ->
-				if ((KeyGuardDimAmount < 0 || KeyGuardDimAmount > 1) ||
-					param.getResult<Any>().equals(WALLPAPER_DIM_AMOUNT_DIMMED)
-				) {
-					return@run
+		@SuppressLint("DiscouragedApi")
+		val lockscreenBehindScrimAlphaId = mContext.resources.getIdentifier(
+			"lockscreen_behind_scrim_alpha",
+			"dimen",
+			mContext.packageName,
+		)
+		if (lockscreenBehindScrimAlphaId != 0) {
+			ReflectedClass.of(Resources::class.java)
+				.after("getFloat")
+				.run { param ->
+					if (KeyGuardDimAmount < 0 || KeyGuardDimAmount > 1) return@run
+					if (param.args.getOrNull(0) == lockscreenBehindScrimAlphaId) {
+						param.setResult(KeyGuardDimAmount)
+					}
 				}
-
-				// ref ColorUtils.compositeAlpha - Since KEYGUARD_SCRIM_ALPHA = .2f, we need to range the result between -70 and 255 to get the correct value when composed with 20% - we use 60 to cover float inaccuracies and never see a negative final result
-				param.setResult((325 * KeyGuardDimAmount - 60) / 255)
-			}
+		}
 
 		carrierStringFormatter.registerCallback(object : StringFormatter.FormattedStringCallback {
 			override fun onRefreshNeeded() {
