@@ -136,7 +136,16 @@ class ScreenOffKeys(context: Context) : XposedModPack(context) {
 			val PowerKeyRuleClass = ReflectedClass.of("com.android.server.policy.PhoneWindowManager\$PowerKeyRule")
 			val GestureLauncherServiceClass = ReflectedClass.of("com.android.server.GestureLauncherService")
 
-			launchAssistActionMethod = ReflectedMethod.ofName(PhoneWindowManagerClass, "launchAssistAction")
+			launchAssistActionMethod = runCatching {
+				ReflectedMethod.ofExactData(
+					PhoneWindowManagerClass,
+					"launchAssistAction",
+					String::class.java,
+					Int::class.javaPrimitiveType!!,
+					Long::class.javaPrimitiveType!!,
+					Int::class.javaPrimitiveType!!,
+				)
+			}.getOrNull()
 
 			GestureLauncherServiceClass
 				.before("handleCameraGesture")
@@ -462,7 +471,7 @@ class ScreenOffKeys(context: Context) : XposedModPack(context) {
 
 				PHYSICAL_ACTION_ASSISTANT -> {
 					try {
-						launchAssistActionMethod!!.invoke(
+						launchAssistActionMethod?.invoke(
 							windowMan,
 							null,
 							-2,
