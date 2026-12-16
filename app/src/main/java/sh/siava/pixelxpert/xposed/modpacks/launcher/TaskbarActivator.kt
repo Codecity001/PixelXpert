@@ -34,7 +34,7 @@ import java.util.regex.Pattern
  * short-circuited. Corner radius and height overrides post-process the built
  * `DeviceProfile`. Preference flips either double-toggle dark mode (forcing a
  * resource rebuild for the nav buttons) or kill the process so the hooks
- * re-register - and `taskBarMode` is read twice from prefs, quirk preserved.
+ * re-register.
  */
 @LauncherModPack
 class TaskbarActivator(context: Context) : XposedModPack(context) {
@@ -93,8 +93,6 @@ class TaskbarActivator(context: Context) : XposedModPack(context) {
 		TaskbarRadiusOverride = Xprefs.getSliderFloat("TaskbarRadiusOverride", 1f)
 
 		taskbarHeightOverride = Xprefs.getSliderFloat("taskbarHeightOverride", 100f) / 100f
-
-		taskbarMode = Integer.parseInt(Xprefs.getString("taskBarMode", "0") ?: "0")
 
 		TaskbarOnLauncher = Xprefs.getBoolean("TaskbarOnLauncher", false)
 
