@@ -222,12 +222,12 @@ class BatteryDataProvider(context: Context) : XposedModPack(context) {
 					}
 				}
 
-				if (volt < 0) {
+				if (volt <= 0) {
 					volt = 5000000
 				}
 
 				if (curr > 0) {
-					val wattage = Math.round(volt * curr * 0.000001f)
+					val wattage = Math.round(volt.toDouble() * curr.toDouble() * 1e-12)
 					if (wattage >= FastChargingWattage) {
 						param.setResult(CHARGING_FAST)
 					}
