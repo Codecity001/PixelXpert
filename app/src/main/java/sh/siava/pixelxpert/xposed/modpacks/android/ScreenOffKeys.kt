@@ -16,7 +16,6 @@ import android.view.KeyEvent.KEYCODE_VOLUME_DOWN
 import android.view.KeyEvent.KEYCODE_VOLUME_UP
 import android.view.ViewConfiguration
 import io.github.libxposed.api.XposedModuleInterface
-import org.apache.commons.lang3.SystemProperties
 import sh.siava.pixelxpert.xposed.XPrefs.Xprefs
 import sh.siava.pixelxpert.xposed.XposedModPack
 import sh.siava.pixelxpert.xposed.annotations.FrameworkModPack
@@ -24,6 +23,8 @@ import sh.siava.pixelxpert.xposed.utils.SystemUtils
 import sh.siava.pixelxpert.xposed.utils.reflection.ReflectedClass
 import sh.siava.pixelxpert.xposed.utils.reflection.ReflectedMethod
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.callMethod
+import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.callStaticMethod
+import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.findClassIfExists
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.getObjectField
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.setObjectField
 
@@ -338,8 +339,11 @@ class ScreenOffKeys(context: Context) : XposedModPack(context) {
 	}
 
 	private fun adjustFlashStep(keyCode: Int) {
-		val step = (if (keyCode == KEYCODE_VOLUME_UP) 1f else -1f) /
-			SystemProperties.getInt("ro.config.media_vol_steps") { 10 }
+		val sysProps = findClassIfExists("android.os.SystemProperties", mContext.classLoader)
+		val steps = runCatching { callStaticMethod(sysProps, "getInt", "ro.config.media_vol_steps", 10) as Int }
+			.getOrDefault(10)
+			.coerceAtLeast(1)
+		val step = (if (keyCode == KEYCODE_VOLUME_UP) 1f else -1f) / steps
 
 		val newLevel = SystemUtils.getFlashlightLevel(SystemUtils.getFlashStrengthPCT() + step)
 		SystemUtils.setFlash(true, newLevel, false)
