@@ -1,3 +1,6 @@
+**canary-547**
+  - fix(KeyGuardPinScrambler): shuffle Compose PIN pad before first composition
+  
 **canary-546**
 - App: Store color preferences as ARGB integers, fix 6-digit hex parsing, polish the Compose color picker dialog (validation, bordered swatch grid, reset button), and remove the unused colorpicker library (#33)
 - StatusbarMods: Harden VoLTE/VoWiFi icon routing on Compose status bars, fix icon holder reflection, and serialize telephony callbacks on the main thread (#33)
