@@ -13,6 +13,7 @@ import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.findFieldIfExists
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.getIntField
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.getObjectField
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.setObjectField
+import java.lang.ref.WeakReference
 import java.util.Collections
 
 /**
@@ -24,8 +25,13 @@ import java.util.Collections
  * list after each inflation and password reset, and the newer Compose
  * `PinBouncerKt`/`PinBouncerViewModel` path, where the digit handed to
  * `DigitButton` is remapped (and the `$changed` bitmask is adjusted so Compose
- * does not treat it as a compile-time constant). The shuffle list is re-rolled
- * whenever the preference loads and whenever the view bouncer is rebuilt.
+ * does not treat it as a compile-time constant). On Compose, the shuffle list
+ * is re-rolled synchronously in a `before` hook on `PinBouncerKt.PinPad-*`
+ * whenever a new `PinBouncerViewModel` instance enters composition (avoiding
+ * the `LaunchedEffect`/`onActivated` post-composition race where the first tap
+ * re-scrambles the pad when `backspaceButtonAppearance` changes), with
+ * `PinBouncerViewModel.onActivated` retained only as a fallback if `PinPad`
+ * is absent.
  */
 @SystemUIModPack
 class KeyGuardPinScrambler(context: Context) : XposedModPack(context) {
@@ -35,15 +41,18 @@ class KeyGuardPinScrambler(context: Context) : XposedModPack(context) {
 	}
 
 	override fun onPreferenceUpdated(vararg key: String?) {
+		if (key.isNotEmpty() && !key.contains("shufflePinEnabled")) return
 		shufflePinEnabled = Xprefs.getBoolean("shufflePinEnabled", false)
-		if (shufflePinEnabled) {
-			synchronized(digits) {
+		synchronized(digits) {
+			lastPinBouncerViewModel = null
+			if (shufflePinEnabled) {
 				Collections.shuffle(digits)
 			}
 		}
 	}
 
 	val digits: MutableList<Int> = mutableListOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 0)
+	private var lastPinBouncerViewModel: WeakReference<Any>? = null
 
 	override fun onPackageLoaded(PRParam: XposedModuleInterface.PackageReadyParam) {
 		try {
@@ -79,7 +88,27 @@ class KeyGuardPinScrambler(context: Context) : XposedModPack(context) {
 			"com.android.systemui.bouncer.ui.composable.PinBouncerKt",
 			PRParam.classLoader,
 		)
+		var pinPadHooked = false
 		if (PinBouncerKtClass != null) {
+			val pinPad = PinBouncerKtClass.declaredMethods.firstOrNull {
+				it.name == "PinPad" || it.name.startsWith("PinPad-")
+			}
+			if (pinPad != null) {
+				ReflectedClass.of(PinBouncerKtClass)
+					.before(pinPad)
+					.run { param ->
+						if (!shufflePinEnabled) return@run
+						val viewModel = param.args.firstOrNull() ?: return@run
+						synchronized(digits) {
+							if (lastPinBouncerViewModel?.get() !== viewModel) {
+								lastPinBouncerViewModel = WeakReference(viewModel)
+								Collections.shuffle(digits)
+							}
+						}
+					}
+				pinPadHooked = true
+			}
+
 			val digitButton = PinBouncerKtClass.declaredMethods.firstOrNull { it.name.startsWith("DigitButton-") }
 			if (digitButton != null) {
 				ReflectedClass.of(PinBouncerKtClass)
@@ -135,21 +164,23 @@ class KeyGuardPinScrambler(context: Context) : XposedModPack(context) {
 			}
 		}
 
-		val PinBouncerViewModelClass = Reflection.findClassIfExists(
-			"com.android.systemui.bouncer.ui.viewmodel.PinBouncerViewModel",
-			PRParam.classLoader,
-		)
-		if (PinBouncerViewModelClass != null) {
-			try {
-				ReflectedClass.of(PinBouncerViewModelClass)
-					.before("onActivated")
-					.run {
-						if (!shufflePinEnabled) return@run
-						synchronized(digits) {
-							Collections.shuffle(digits)
+		if (!pinPadHooked) {
+			val PinBouncerViewModelClass = Reflection.findClassIfExists(
+				"com.android.systemui.bouncer.ui.viewmodel.PinBouncerViewModel",
+				PRParam.classLoader,
+			)
+			if (PinBouncerViewModelClass != null) {
+				try {
+					ReflectedClass.of(PinBouncerViewModelClass)
+						.before("onActivated")
+						.run {
+							if (!shufflePinEnabled) return@run
+							synchronized(digits) {
+								Collections.shuffle(digits)
+							}
 						}
-					}
-			} catch (ignored: Throwable) {
+				} catch (ignored: Throwable) {
+				}
 			}
 		}
 	}

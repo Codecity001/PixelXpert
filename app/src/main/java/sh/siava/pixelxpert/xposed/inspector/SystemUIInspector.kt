@@ -768,14 +768,15 @@ object SystemUIInspector {
 			),
 		)
 
-		// PIN Bouncer (Compose PinBouncerViewModel with legacy View fallback)
+		// PIN Bouncer (Compose PinBouncerViewModel/PinBouncerKt with legacy View fallback)
 		var pinBouncer = InspectionUtils.checkClass(
 			classLoader,
 			"com.android.systemui.bouncer.ui.viewmodel.PinBouncerViewModel",
 			"PinBouncerViewModel (Compose)",
 			utilized = true,
 		)
-		if (pinBouncer.status == AuditStatus.ABSENT) {
+		val isComposePinBouncer = pinBouncer.status == AuditStatus.PRESENT
+		if (!isComposePinBouncer) {
 			val legacyPin = InspectionUtils.checkClass(
 				classLoader,
 				"com.android.keyguard.KeyguardPinBasedInputView",
@@ -785,6 +786,37 @@ object SystemUIInspector {
 			if (legacyPin.status == AuditStatus.PRESENT) pinBouncer = legacyPin
 		}
 		lockscreenItems.add(pinBouncer)
+		if (isComposePinBouncer) {
+			var pinPadCheck = InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.systemui.bouncer.ui.composable.PinBouncerKt",
+				"PinPad-",
+				"PinBouncerKt#PinPad-* (PIN Scrambler)",
+				utilized = true,
+				matchPrefix = true,
+			)
+			if (pinPadCheck.status == AuditStatus.ABSENT) {
+				val exactPinPad = InspectionUtils.checkMethod(
+					classLoader,
+					"com.android.systemui.bouncer.ui.composable.PinBouncerKt",
+					"PinPad",
+					"PinBouncerKt#PinPad (PIN Scrambler)",
+					utilized = true,
+				)
+				if (exactPinPad.status == AuditStatus.PRESENT) pinPadCheck = exactPinPad
+			}
+			lockscreenItems.add(pinPadCheck)
+			lockscreenItems.add(
+				InspectionUtils.checkMethod(
+					classLoader,
+					"com.android.systemui.bouncer.ui.composable.PinBouncerKt",
+					"DigitButton-",
+					"PinBouncerKt#DigitButton-* (PIN Scrambler)",
+					utilized = true,
+					matchPrefix = true,
+				),
+			)
+		}
 
 		lockscreenItems.add(
 			InspectionUtils.checkClass(
