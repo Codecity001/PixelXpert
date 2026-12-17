@@ -12,6 +12,7 @@ import org.koin.android.ext.android.inject
 import sh.siava.pixelxpert.data.PrefStore
 import sh.siava.pixelxpert.theme.PxnTheme
 import sh.siava.pixelxpert.ui.nav.Route
+import sh.siava.pixelxpert.ui.update.UpdateDownloader
 import sh.siava.pixelxpert.util.ModuleInstaller
 
 /**
@@ -73,9 +74,7 @@ class MainActivity : ComponentActivity() {
 			// installing it here is what "tap to install" means.
 			intent.getBooleanExtra(EXTRA_UPDATE_TAPPED, false) -> {
 				intent.getStringExtra(EXTRA_FILE_PATH)?.let { path ->
-					// A file copy plus two root commands: never on the frame
-					// that delivered the intent.
-					Thread { ModuleInstaller.installDoubleZip(path) }.start()
+					UpdateDownloader.install(applicationContext, path)
 				}
 				startRoute = Route.Update
 			}

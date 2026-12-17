@@ -1,14 +1,14 @@
 package sh.siava.pixelxpert.ui.update
 
-import android.app.DownloadManager
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.res.Configuration
-import android.net.Uri
 import android.os.Environment
+import android.os.SystemClock
+import android.provider.MediaStore
+import android.text.format.Formatter
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,9 +16,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -35,8 +37,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,10 +57,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import com.google.gson.JsonParser
 import com.topjohnwu.superuser.Shell
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.siava.pixelxpert.BuildConfig
@@ -70,7 +81,10 @@ import sh.siava.pixelxpert.util.ModuleInstaller
 import sh.siava.pixelxpert.util.ModuleVersion
 import sh.siava.pixelxpert.util.Restarter
 import java.io.File
-import java.net.URI
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.net.HttpURLConnection
 import java.net.URL
 
 /** Release channel manifests, one per channel. */
@@ -103,6 +117,217 @@ internal data class UpdateInfo(
 	val zipUrl: String?,
 	val changelog: String?,
 )
+
+internal sealed class UpdateDownloadState {
+	data object Idle : UpdateDownloadState()
+
+	data class Downloading(
+		val versionCode: Int,
+		val bytesRead: Long,
+		val totalBytes: Long,
+	) : UpdateDownloadState() {
+		val progress: Float?
+			get() = if (totalBytes > 0L) (bytesRead.toFloat() / totalBytes).coerceIn(0f, 1f) else null
+	}
+
+	data class Downloaded(val versionCode: Int, val filePath: String) : UpdateDownloadState()
+
+	data class Installing(val versionCode: Int?) : UpdateDownloadState()
+
+	data object Installed : UpdateDownloadState()
+
+	data class Failed(val versionCode: Int?, val message: String) : UpdateDownloadState()
+}
+
+/**
+ * App-scoped update downloader & installer.
+ *
+ * Keeps downloads alive across Compose tab/screen switches, streams directly
+ * with explicit HTTP timeouts and redirect handling instead of delegating to
+ * Android `DownloadManager`, publishes completed archives to the public
+ * `Downloads` folder via `MediaStore.Downloads`, and retains them after
+ * installation.
+ */
+internal object UpdateDownloader {
+	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+	private val _state = MutableStateFlow<UpdateDownloadState>(UpdateDownloadState.Idle)
+	val state: StateFlow<UpdateDownloadState> = _state.asStateFlow()
+
+	@Volatile
+	private var activeJob: Job? = null
+
+	fun startDownload(context: Context, zipUrl: String, versionCode: Int) {
+		val appContext = context.applicationContext
+		activeJob?.cancel()
+		_state.value = UpdateDownloadState.Downloading(versionCode, 0L, -1L)
+
+		lateinit var job: Job
+		job = scope.launch {
+			val updatesDir = File(appContext.cacheDir, "updates").apply { mkdirs() }
+			val partFile = File(updatesDir, "PixelXpert-$versionCode.zip.part")
+			val targetFile = File(updatesDir, "PixelXpert-$versionCode.zip")
+			try {
+				updatesDir.listFiles()?.forEach { it.delete() }
+				val conn = openHttpConnection(zipUrl, connectTimeoutMs = 15_000, readTimeoutMs = 30_000)
+				var bytesRead = 0L
+				val totalBytes = conn.contentLengthLong
+				try {
+					conn.inputStream.use { input ->
+						FileOutputStream(partFile).use { output ->
+							val buffer = ByteArray(32 * 1024)
+							var lastEmitMs = 0L
+							var lastEmitBytes = 0L
+							while (true) {
+								currentCoroutineContext().ensureActive()
+								val read = input.read(buffer)
+								if (read == -1) break
+								output.write(buffer, 0, read)
+								bytesRead += read
+								val now = SystemClock.elapsedRealtime()
+								if (now - lastEmitMs >= 100L || bytesRead - lastEmitBytes >= 64 * 1024L) {
+									_state.value = UpdateDownloadState.Downloading(versionCode, bytesRead, totalBytes)
+									lastEmitMs = now
+									lastEmitBytes = bytesRead
+								}
+							}
+							output.flush()
+						}
+					}
+				} finally {
+					conn.disconnect()
+				}
+
+				if (bytesRead <= 0L || (totalBytes > 0L && bytesRead != totalBytes)) {
+					throw IOException("Incomplete download ($bytesRead/$totalBytes bytes)")
+				}
+				currentCoroutineContext().ensureActive()
+				val fileName = "PixelXpert-$versionCode.zip"
+				val publicPath = saveToDownloads(appContext, partFile, fileName)
+				val finalPath = if (publicPath != null) {
+					partFile.delete()
+					publicPath
+				} else {
+					if (targetFile.exists() && !targetFile.delete()) {
+						throw IOException("Could not replace previous update archive")
+					}
+					if (!partFile.renameTo(targetFile)) {
+						throw IOException("Could not finalize downloaded archive")
+					}
+					targetFile.absolutePath
+				}
+
+				_state.value = UpdateDownloadState.Downloaded(versionCode, finalPath)
+				notifyInstall(appContext, finalPath)
+			} catch (ce: CancellationException) {
+				partFile.delete()
+				if (activeJob === job) {
+					_state.value = UpdateDownloadState.Idle
+				}
+				throw ce
+			} catch (t: Throwable) {
+				Log.e(TAG, "update download failed", t)
+				partFile.delete()
+				_state.value = UpdateDownloadState.Failed(
+					versionCode = versionCode,
+					message = t.message ?: t.javaClass.simpleName,
+				)
+				notifyDownloadFailed(appContext)
+			}
+		}
+		activeJob = job
+	}
+
+	fun cancel() {
+		activeJob?.cancel()
+		activeJob = null
+		_state.value = UpdateDownloadState.Idle
+	}
+
+	fun install(context: Context, filePath: String, versionCode: Int? = null) {
+		if (_state.value is UpdateDownloadState.Installing) return
+		val appContext = context.applicationContext
+		runCatching { NotificationManagerCompat.from(appContext).cancel(Constants.UPDATE_DOWNLOADED_ID) }
+		scope.launch {
+			_state.value = UpdateDownloadState.Installing(versionCode)
+			val ok = ModuleInstaller.installDoubleZip(filePath)
+			if (ok) {
+				val file = File(filePath)
+				val cacheUpdatesDir = File(appContext.cacheDir, "updates")
+				if (file.parentFile?.absolutePath == cacheUpdatesDir.absolutePath) {
+					file.delete()
+				}
+				_state.value = UpdateDownloadState.Installed
+			} else {
+				_state.value = UpdateDownloadState.Failed(versionCode, "Installation failed")
+			}
+		}
+	}
+
+	fun reset() {
+		val current = _state.value
+		if (current !is UpdateDownloadState.Downloading && current !is UpdateDownloadState.Installing) {
+			_state.value = UpdateDownloadState.Idle
+		}
+	}
+
+	@Suppress("DEPRECATION")
+	private fun saveToDownloads(context: Context, sourceFile: File, fileName: String): String? {
+		val resolver = context.contentResolver
+		val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+		runCatching {
+			resolver.delete(collection, "${MediaStore.Downloads.DISPLAY_NAME} = ?", arrayOf(fileName))
+		}
+		val values = ContentValues().apply {
+			put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+			put(MediaStore.Downloads.MIME_TYPE, "application/zip")
+			put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+			put(MediaStore.Downloads.IS_PENDING, 1)
+		}
+		val uri = resolver.insert(collection, values) ?: return null
+		return try {
+			resolver.openOutputStream(uri, "w")?.use { output ->
+				FileInputStream(sourceFile).use { input ->
+					input.copyTo(output, bufferSize = 32 * 1024)
+				}
+				output.flush()
+			} ?: throw IOException("Could not open MediaStore output stream")
+
+			val readyValues = ContentValues().apply {
+				put(MediaStore.Downloads.IS_PENDING, 0)
+			}
+			resolver.update(uri, readyValues, null, null)
+
+			var resolvedPath: String? = null
+			var actualName: String? = null
+			resolver.query(
+				uri,
+				arrayOf(MediaStore.MediaColumns.DATA, MediaStore.MediaColumns.DISPLAY_NAME),
+				null,
+				null,
+				null,
+			)?.use { cursor ->
+				if (cursor.moveToFirst()) {
+					val dataIdx = cursor.getColumnIndex(MediaStore.MediaColumns.DATA)
+					if (dataIdx >= 0) {
+						resolvedPath = cursor.getString(dataIdx)
+					}
+					val nameIdx = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+					if (nameIdx >= 0) {
+						actualName = cursor.getString(nameIdx)
+					}
+				}
+			}
+			resolvedPath?.takeIf { it.isNotBlank() } ?: File(
+				Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+				actualName ?: fileName,
+			).absolutePath
+		} catch (t: Throwable) {
+			Log.w(TAG, "failed to publish update zip to Downloads", t)
+			runCatching { resolver.delete(uri, null, null) }
+			null
+		}
+	}
+}
 
 /**
  * The updates page.
@@ -144,7 +369,8 @@ fun UpdateScreen(store: PrefStore) {
 	var buttonEnabled by remember { mutableStateOf(false) }
 	var changelog by remember { mutableStateOf("") }
 	var changelogLoading by remember { mutableStateOf(true) }
-	var downloadID by remember { mutableStateOf(-1L) }
+	var checkJob by remember { mutableStateOf<Job?>(null) }
+	val downloadState by UpdateDownloader.state.collectAsState()
 
 	/**
 	 * One channel check: ask the manifest, then ask for the changelog it
@@ -156,11 +382,12 @@ fun UpdateScreen(store: PrefStore) {
 	 * "Reboot".
 	 */
 	fun runCheck() {
+		checkJob?.cancel()
 		latestText = context.getString(R.string.update_checking)
 		buttonEnabled = current.pending
 		changelogLoading = true
 
-		scope.launch {
+		checkJob = scope.launch {
 			val info = withContext(Dispatchers.IO) {
 				fetchUpdateInfo(canary, store.getString(Constants.KEY_UPDATE_JSON_URL))
 			}
@@ -234,68 +461,48 @@ fun UpdateScreen(store: PrefStore) {
 		if (versionLoaded) runCheck()
 	}
 
-	// Completion of a download queued by this screen. One-shot: it
-	// unregisters itself the moment it fires.
-	DisposableEffect(Unit) {
-		val downloadManager = context.getSystemService(DownloadManager::class.java)
-		val receiver = object : BroadcastReceiver() {
-			override fun onReceive(ctx: Context, intent: Intent) {
-				runCatching { context.unregisterReceiver(this) }
-
-				var successful = false
-				if (DownloadManager.ACTION_DOWNLOAD_COMPLETE == intent.action &&
-					intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) == downloadID
-				) {
-					try {
-						downloadManager
-							.query(DownloadManager.Query().setFilterById(downloadID))
-							?.use { cursor ->
-								if (cursor.moveToFirst()) {
-									val uriColumn =
-										cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
-									val file = File(URI.create(cursor.getString(uriColumn)))
-									if (file.exists()) {
-										notifyInstall(ctx, file.absolutePath)
-										successful = true
-									}
-								}
-							}
-					} catch (ignored: Throwable) {
-						Log.e(TAG, "resolving download failed", ignored)
-					}
+	LaunchedEffect(downloadState) {
+		if (downloadState is UpdateDownloadState.Installed) {
+			val read = withContext(Dispatchers.IO) {
+				if (ModuleInstaller.hasRoot()) {
+					ModuleInstaller.currentVersion()
+				} else {
+					current
 				}
-
-				if (!successful) notifyDownloadFailed(ctx)
+			}
+			current = read
+			if (read.pending) {
+				buttonText = R.string.reboot_word
+				buttonEnabled = true
 			}
 		}
-		ContextCompat.registerReceiver(
-			context,
-			receiver,
-			IntentFilter().apply {
-				addAction(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
-				addAction(DownloadManager.ACTION_NOTIFICATION_CLICKED)
-			},
-			ContextCompat.RECEIVER_EXPORTED,
-		)
-		onDispose { runCatching { context.unregisterReceiver(receiver) } }
 	}
 
 	// The single action. It reads the same result the label came from, so a
 	// check that has completed since the label changed cannot start a
 	// download of something no longer current.
 	val onAction: () -> Unit = {
-		if (current.pending) {
-			Restarter.restartSystem()
-		} else {
-			latest?.let { info ->
-				val zipUrl = info.zipUrl
-				val versionCode = info.versionCode
-				if (zipUrl != null && versionCode != null) {
-					runCatching {
-						downloadID = startDownload(context, zipUrl, versionCode)
+		when {
+			current.pending || downloadState is UpdateDownloadState.Installed -> {
+				Restarter.restartSystem()
+			}
+
+			downloadState is UpdateDownloadState.Downloaded -> {
+				val downloaded = downloadState as UpdateDownloadState.Downloaded
+				UpdateDownloader.install(context, downloaded.filePath, downloaded.versionCode)
+			}
+
+			downloadState is UpdateDownloadState.Downloading -> {
+				UpdateDownloader.cancel()
+			}
+
+			else -> {
+				latest?.let { info ->
+					val zipUrl = info.zipUrl
+					val versionCode = info.versionCode
+					if (zipUrl != null && versionCode != null) {
+						UpdateDownloader.startDownload(context, zipUrl, versionCode)
 					}
-					buttonText = R.string.update_download_started
-					buttonEnabled = false
 				}
 			}
 		}
@@ -333,12 +540,20 @@ fun UpdateScreen(store: PrefStore) {
 						versionLine = versionLine,
 						onSurface = onSurface,
 						canary = canary,
-						onChannelChange = { canary = it },
+						onChannelChange = {
+							UpdateDownloader.reset()
+							canary = it
+						},
 						latestText = latestText,
 						buttonText = buttonText,
 						buttonEnabled = buttonEnabled,
+						downloadState = downloadState,
+						pendingReboot = current.pending,
 						onAction = onAction,
-						onSourceSaved = { runCheck() },
+						onSourceSaved = {
+							UpdateDownloader.reset()
+							runCheck()
+						},
 					)
 				}
 				ChangelogCard(
@@ -354,12 +569,20 @@ fun UpdateScreen(store: PrefStore) {
 				versionLine = versionLine,
 				onSurface = onSurface,
 				canary = canary,
-				onChannelChange = { canary = it },
+				onChannelChange = {
+					UpdateDownloader.reset()
+					canary = it
+				},
 				latestText = latestText,
 				buttonText = buttonText,
 				buttonEnabled = buttonEnabled,
+				downloadState = downloadState,
+				pendingReboot = current.pending,
 				onAction = onAction,
-				onSourceSaved = { runCheck() },
+				onSourceSaved = {
+					UpdateDownloader.reset()
+					runCheck()
+				},
 			)
 			ChangelogCard(
 				modifier = Modifier.fillMaxWidth(),
@@ -385,6 +608,8 @@ private fun VersionAndControls(
 	latestText: String,
 	buttonText: Int,
 	buttonEnabled: Boolean,
+	downloadState: UpdateDownloadState,
+	pendingReboot: Boolean,
 	onAction: () -> Unit,
 	onSourceSaved: () -> Unit,
 ) {
@@ -460,12 +685,66 @@ private fun VersionAndControls(
 		)
 	}
 
-	Box(
+	val context = LocalContext.current
+	Column(
 		modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-		contentAlignment = Alignment.Center,
+		horizontalAlignment = Alignment.CenterHorizontally,
 	) {
-		Button(onClick = onAction, enabled = buttonEnabled) {
-			Text(stringResource(buttonText))
+		val (labelRes, enabled) = when {
+			pendingReboot || downloadState is UpdateDownloadState.Installed -> R.string.reboot_word to true
+			downloadState is UpdateDownloadState.Downloading -> R.string.cancel to true
+			downloadState is UpdateDownloadState.Installing -> R.string.update_word to false
+			downloadState is UpdateDownloadState.Downloaded -> R.string.update_notification_text to true
+			else -> buttonText to buttonEnabled
+		}
+		Button(onClick = onAction, enabled = enabled) {
+			Text(stringResource(labelRes))
+		}
+
+		when (downloadState) {
+			is UpdateDownloadState.Downloading -> {
+				Spacer(modifier = Modifier.height(8.dp))
+				val progress = downloadState.progress
+				if (progress != null) {
+					LinearProgressIndicator(
+						progress = { progress },
+						modifier = Modifier.fillMaxWidth(),
+					)
+				} else {
+					LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+				}
+				val readText = Formatter.formatShortFileSize(context, downloadState.bytesRead)
+				val statusText = if (downloadState.totalBytes > 0L) {
+					val totalText = Formatter.formatShortFileSize(context, downloadState.totalBytes)
+					val pct = (downloadState.progress?.times(100)?.toInt() ?: 0)
+					"$readText / $totalText ($pct%)"
+				} else {
+					readText
+				}
+				Text(
+					text = stringResource(R.string.assets_download_size_body, statusText),
+					color = onSurface,
+					style = MaterialTheme.typography.bodySmall,
+					modifier = Modifier.padding(top = 4.dp),
+				)
+			}
+
+			is UpdateDownloadState.Installing -> {
+				Spacer(modifier = Modifier.height(8.dp))
+				LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+			}
+
+			is UpdateDownloadState.Failed -> {
+				Text(
+					text = "${stringResource(R.string.download_failed)}: ${downloadState.message}",
+					color = MaterialTheme.colorScheme.error,
+					style = MaterialTheme.typography.bodySmall,
+					textAlign = TextAlign.Center,
+					modifier = Modifier.padding(top = 6.dp),
+				)
+			}
+
+			else -> Unit
 		}
 	}
 
@@ -609,6 +888,51 @@ private fun ChangelogCard(modifier: Modifier, fillHeight: Boolean, loading: Bool
 // --------------------------------------------------------------- network
 
 /**
+ * Opens an HTTP(S) connection with explicit timeouts, disabled caching, and
+ * manual redirect following (including cross-protocol redirects such as
+ * GitHub Releases -> `objects.githubusercontent.com`).
+ */
+private fun openHttpConnection(
+	urlString: String,
+	connectTimeoutMs: Int = 10_000,
+	readTimeoutMs: Int = 15_000,
+): HttpURLConnection {
+	var current = URL(urlString)
+	repeat(8) {
+		val conn = (current.openConnection() as HttpURLConnection).apply {
+			connectTimeout = connectTimeoutMs
+			readTimeout = readTimeoutMs
+			useCaches = false
+			instanceFollowRedirects = false
+			setRequestProperty("Cache-Control", "no-cache")
+			setRequestProperty("User-Agent", "PixelXpert/${BuildConfig.VERSION_NAME}")
+		}
+		val code = conn.responseCode
+		if (code in 300..308 && code != 304) {
+			val location = conn.getHeaderField("Location")
+			conn.disconnect()
+			if (location.isNullOrBlank()) throw IOException("Redirect without Location ($code)")
+			current = URL(current, location)
+		} else if (code in 200..299) {
+			return conn
+		} else {
+			conn.disconnect()
+			throw IOException("HTTP $code")
+		}
+	}
+	throw IOException("Too many redirects")
+}
+
+private fun fetchText(urlString: String): String {
+	val conn = openHttpConnection(urlString)
+	return try {
+		conn.inputStream.bufferedReader().use { it.readText() }
+	} finally {
+		conn.disconnect()
+	}
+}
+
+/**
  * Reads the manifest for [canary], falling back to a canned error payload so
  * the caller parses both outcomes identically.
  *
@@ -618,7 +942,7 @@ private fun ChangelogCard(modifier: Modifier, fillHeight: Boolean, loading: Bool
  */
 internal suspend fun fetchUpdateInfo(canary: Boolean, customUrl: String? = null): UpdateInfo =
 	withContext(Dispatchers.IO) {
-		Thread.sleep(200)
+		delay(200)
 		val endpoints = if (!customUrl.isNullOrBlank()) {
 			listOf(customUrl.trim())
 		} else if (canary) {
@@ -633,7 +957,7 @@ internal suspend fun fetchUpdateInfo(canary: Boolean, customUrl: String? = null)
 		var lastError: Throwable? = null
 		for (endpoint in endpoints) {
 			try {
-				val body = URL(endpoint).openStream().use { it.reader().readText() }
+				val body = fetchText(endpoint)
 				val json = JsonParser.parseString(body).asJsonObject
 				fun text(key: String) = json.get(key)?.takeIf { !it.isJsonNull }?.asString
 
@@ -661,28 +985,12 @@ private suspend fun fetchChangelog(url: String?): String = withContext(Dispatche
 	).distinct()
 	for (target in candidates) {
 		try {
-			return@withContext URL(target).openStream().use { it.reader().readText() }
+			return@withContext fetchText(target)
 		} catch (ignored: Throwable) {
 		}
 	}
 	Log.e(TAG, "Error fetching changelog from $url")
 	"Error loading changelog."
-}
-
-// -------------------------------------------------------------- download
-
-/** Queues the module zip and returns its DownloadManager id. */
-private fun startDownload(context: Context, zipUrl: String, versionCode: Int): Long {
-	val downloadManager = context.getSystemService(DownloadManager::class.java)
-	return downloadManager.enqueue(
-		DownloadManager.Request(Uri.parse(zipUrl))
-			.setTitle("PixelXpert Update Package")
-			.setDestinationInExternalPublicDir(
-				Environment.DIRECTORY_DOWNLOADS,
-				"PixelXpert-$versionCode.zip",
-			)
-			.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE),
-	)
 }
 
 // ---------------------------------------------------------- notifications
@@ -692,6 +1000,7 @@ private fun notifyInstall(context: Context, filePath: String) {
 	val notificationIntent = Intent(context, MainActivity::class.java).apply {
 		action = Intent.ACTION_RUN
 		addCategory(Intent.CATEGORY_DEFAULT)
+		flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
 		putExtra("updateTapped", true)
 		putExtra("filePath", filePath)
 	}
@@ -699,7 +1008,7 @@ private fun notifyInstall(context: Context, filePath: String) {
 		context,
 		0,
 		notificationIntent,
-		PendingIntent.FLAG_IMMUTABLE,
+		PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
 	)
 	try {
 		val notification = NotificationCompat.Builder(context, Constants.UPDATES_CHANNEL_ID)

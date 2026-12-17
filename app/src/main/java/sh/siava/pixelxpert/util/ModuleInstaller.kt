@@ -58,42 +58,60 @@ object ModuleInstaller {
 	fun hasRoot(): Boolean = runCatching { Shell.getShell().isRoot }.getOrDefault(false)
 
 	/**
-	 * Installs a downloaded module zip through Magisk and KernelSU.
+	 * Installs a downloaded module zip through Magisk, KernelSU, or APatch.
 	 *
 	 * The download may itself be wrapped in a second zip - that is how some
 	 * release channels publish - so the archive is unzipped once and
 	 * re-examined: a single-entry archive is the inner module, anything else
-	 * is passed through untouched. Both managers are invoked because at
-	 * install time it is not yet known which one this device runs, and each
-	 * ignores a command meant for the other.
+	 * is passed through untouched. Each manager CLI is probed in order and the
+	 * first available installer handles the archive.
 	 *
-	 * @return true when the install command ran.
+	 * @return true when an install command succeeded.
 	 */
-	fun installDoubleZip(downloadedPath: String): Boolean = try {
-		val tempFile = File.createTempFile("doubleZ", ".zip")
-		Shell.cmd("cp $downloadedPath ${tempFile.absolutePath}").exec()
-
-		val moduleZip = ZipFile(tempFile).use { archive ->
-			if (archive.stream().count() == 1L) {
-				val inner = File.createTempFile("singleZ", ".zip")
-				archive.getInputStream(archive.entries().nextElement()).use { input ->
-					FileOutputStream(inner).use { output -> input.copyTo(output) }
-				}
-				inner
+	fun installDoubleZip(downloadedPath: String): Boolean {
+		var tempFile: File? = null
+		var innerFile: File? = null
+		return try {
+			val source = File(downloadedPath)
+			val zipToInspect = if (source.canRead()) {
+				source
 			} else {
-				tempFile
+				val tmp = File.createTempFile("doubleZ", ".zip").also { tempFile = it }
+				val copyResult = Shell
+					.cmd("cp ${shellQuote(downloadedPath)} ${shellQuote(tmp.absolutePath)}")
+					.exec()
+				if (!copyResult.isSuccess) return false
+				tmp
 			}
+
+			val moduleZip = ZipFile(zipToInspect).use { archive ->
+				val entries = archive.entries().toList()
+				if (entries.size == 1 && !entries[0].isDirectory && entries[0].name.endsWith(".zip", ignoreCase = true)) {
+					val inner = File.createTempFile("singleZ", ".zip").also { innerFile = it }
+					archive.getInputStream(entries[0]).use { input ->
+						FileOutputStream(inner).use { output -> input.copyTo(output) }
+					}
+					inner
+				} else {
+					zipToInspect
+				}
+			}
+
+			val quotedPath = shellQuote(moduleZip.absolutePath)
+			listOf(
+				"command -v magisk >/dev/null 2>&1 && magisk --install-module $quotedPath",
+				"command -v ksud >/dev/null 2>&1 && ksud module install $quotedPath",
+				"command -v apd >/dev/null 2>&1 && apd module install $quotedPath",
+			).any { cmd -> Shell.cmd(cmd).exec().isSuccess }
+		} catch (ignored: Throwable) {
+			false
+		} finally {
+			innerFile?.delete()
+			tempFile?.delete()
 		}
-
-		Shell.cmd("magisk --install-module ${moduleZip.absolutePath}").exec()
-		Shell.cmd("ksud module install ${moduleZip.absolutePath}").exec()
-
-		if (moduleZip != tempFile) moduleZip.delete()
-		tempFile.delete()
-		true
-	} catch (ignored: Throwable) {
-		false
 	}
+
+	private fun shellQuote(value: String): String = "'${value.replace("'", "'\\''")}'"
 
 	/**
 	 * Writes the media volume step count into the staged module.
