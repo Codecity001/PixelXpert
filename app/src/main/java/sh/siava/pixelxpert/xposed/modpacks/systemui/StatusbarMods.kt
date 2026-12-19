@@ -1595,8 +1595,13 @@ constructor(context: Context) : XposedModPack(context) {
 	}
 
 	private fun getCutoutSafeInsets(view: View?): Pair<Int, Int> = try {
-		val insets = view?.rootWindowInsets ?: mPhoneStatusbarView?.rootWindowInsets
-		val cutout: DisplayCutout? = insets?.displayCutout ?: resolveDisplay(view)?.cutout
+		val insetsCutout = (view?.rootWindowInsets ?: mPhoneStatusbarView?.rootWindowInsets)?.displayCutout
+		val displayCutout = resolveDisplay(view)?.cutout
+		val cutout = if (insetsCutout != null && (insetsCutout.safeInsetLeft > 0 || insetsCutout.safeInsetRight > 0)) {
+			insetsCutout
+		} else {
+			displayCutout ?: insetsCutout
+		}
 		if (cutout != null) {
 			val isRtl = (view?.layoutDirection ?: mContext.resources.configuration.layoutDirection) == View.LAYOUT_DIRECTION_RTL
 			if (isRtl) {
@@ -1763,7 +1768,6 @@ constructor(context: Context) : XposedModPack(context) {
 		cachedStatusBarIconSizePx = -1
 		cachedQsPanelPaddingPx = -1
 		cachedLargeScreenShadeHeaderLeftPaddingPx = -1
-		composeQsPaddingDirty = true
 	}
 
 	private fun applyShadeHeaderPaddingOnly(view: View?) {
@@ -1832,7 +1836,6 @@ constructor(context: Context) : XposedModPack(context) {
 	}
 
 	private fun updateShadeHeaderPadding() {
-		composeQsPaddingDirty = true
 		bumpComposeHeaderPaddingVersion()
 		val headerView = mShadeHeaderView ?: return
 		headerView.post {
@@ -2882,6 +2885,7 @@ constructor(context: Context) : XposedModPack(context) {
 	//region icon tap related (Compose shade header)
 	private data class ComposeModifierMeta(
 		val modifierIndex: Int,
+		val composerIndex: Int,
 		val changedIndex: Int,
 		val defaultIndex: Int,
 	)
@@ -2903,12 +2907,20 @@ constructor(context: Context) : XposedModPack(context) {
 	private var composePaddingVersion = 0
 	private var composeHeaderPaddingApplied = false
 	private var lastStatusBarRotation = -1
-	@Volatile
-	private var composeQsPaddingDirty = true
-	private var cachedComposeQsPaddingIsLandscape: Boolean? = null
-	private var cachedComposeQsPaddingRotation = -1
-	private var cachedComposeQsPaddingDp: Pair<Float, Float>? = null
-	private val composePaddingBaseModifiers: MutableMap<Any, Any> = Collections.synchronizedMap(IdentityHashMap())
+	private var localConfigurationCompositionLocal: Any? = null
+	private var composerConsumeMethod: Method? = null
+
+	private class IdentityWeakKey(target: Any) {
+		val ref = WeakReference(target)
+		private val hash = System.identityHashCode(target)
+		override fun hashCode(): Int = hash
+		override fun equals(other: Any?): Boolean =
+			this === other || (other is IdentityWeakKey && ref.get().let { a -> a != null && a === other.ref.get() })
+	}
+
+	private val composePaddingBaseModifiers = object : LinkedHashMap<IdentityWeakKey, Any>(32, 0.75f, true) {
+		override fun removeEldestEntry(eldest: MutableMap.MutableEntry<IdentityWeakKey, Any>?): Boolean = size > 64
+	}
 	private val composeModifierMetaCache = ConcurrentHashMap<Method, ComposeModifierMeta>()
 
 	private fun resolveComposeModifierMeta(method: Method, modifierClass: Class<*>): ComposeModifierMeta {
@@ -2916,17 +2928,17 @@ constructor(context: Context) : XposedModPack(context) {
 			val params = m.parameterTypes
 			val modifierIndex = params.indexOfFirst { it == modifierClass }
 			if (modifierIndex == -1) {
-				return@computeIfAbsent ComposeModifierMeta(-1, -1, -1)
+				return@computeIfAbsent ComposeModifierMeta(-1, -1, -1, -1)
 			}
 			val composerIndex = params.indexOfLast { it.name.endsWith("Composer") }
 			if (composerIndex <= modifierIndex) {
-				return@computeIfAbsent ComposeModifierMeta(modifierIndex, -1, -1)
+				return@computeIfAbsent ComposeModifierMeta(modifierIndex, composerIndex, -1, -1)
 			}
 			val trailingInts = params.lastIndex - composerIndex
 			val allTrailingInts = trailingInts >= 1 &&
 				(composerIndex + 1..params.lastIndex).all { params[it] == Int::class.javaPrimitiveType }
 			if (!allTrailingInts) {
-				return@computeIfAbsent ComposeModifierMeta(modifierIndex, -1, -1)
+				return@computeIfAbsent ComposeModifierMeta(modifierIndex, composerIndex, -1, -1)
 			}
 			val expectedChangedWords = maxOf(1, (composerIndex + 9) / 10)
 			val hasDefault = trailingInts > expectedChangedWords
@@ -2934,7 +2946,7 @@ constructor(context: Context) : XposedModPack(context) {
 			val rawChangedIndex = composerIndex + 1 + (modifierIndex / 10)
 			val changedIndex = if (rawChangedIndex <= changedWordEnd) rawChangedIndex else -1
 			val defaultIndex = if (hasDefault) params.lastIndex else -1
-			ComposeModifierMeta(modifierIndex, changedIndex, defaultIndex)
+			ComposeModifierMeta(modifierIndex, composerIndex, changedIndex, defaultIndex)
 		}
 	}
 
@@ -3115,6 +3127,20 @@ constructor(context: Context) : XposedModPack(context) {
 					composePaddingVersionState = cls.getConstructor(Int::class.javaPrimitiveType).newInstance(0)
 				}
 			}
+
+			ReflectedClass.ofIfPossible("androidx.compose.ui.platform.AndroidCompositionLocals_androidKt").clazz?.let { cls ->
+				if (localConfigurationCompositionLocal == null) {
+					localConfigurationCompositionLocal = getStaticObjectField(cls, "LocalConfiguration")
+				}
+				if (localViewCompositionLocal == null) {
+					localViewCompositionLocal = getStaticObjectField(cls, "LocalView")
+				}
+			}
+			val localClass = ReflectedClass.ofIfPossible("androidx.compose.runtime.CompositionLocal").clazz
+			val composerClass = ReflectedClass.ofIfPossible("androidx.compose.runtime.Composer").clazz
+			if (composerClass != null && localClass != null) {
+				composerConsumeMethod = findMethodInHierarchy(composerClass, "consume", localClass)
+			}
 			composePaddingApiResolved = true
 		} catch (t: Throwable) {
 			log("StatusbarMods: could not resolve Compose padding API", t)
@@ -3132,52 +3158,46 @@ constructor(context: Context) : XposedModPack(context) {
 		if (Looper.myLooper() == Looper.getMainLooper()) update.run() else mainHandler.post(update)
 	}
 
-	private fun getComposeQsHeaderExtraPaddingDp(): Pair<Float, Float>? {
-		val refView: View? = mShadeHeaderView ?: mPhoneStatusbarView
-		val landscape = isLandscapeStatusBar(refView)
-		val rotation = getDisplayRotation(refView)
-		if (!composeQsPaddingDirty &&
-			cachedComposeQsPaddingIsLandscape == landscape &&
-			rotation == cachedComposeQsPaddingRotation
-		) {
-			return cachedComposeQsPaddingDp
-		}
+	private fun consumeLocal(composer: Any?, local: Any?): Any? =
+		if (composer != null && local != null) runCatching { composerConsumeMethod?.invoke(composer, local) }.getOrNull() else null
 
-		val computed = if (!landscape || !hasCustomLandscapeShadePadding()) {
-			null
+	private fun getComposeQsHeaderExtraPaddingDp(
+		composeView: View? = null,
+		composeConfig: Configuration? = null,
+	): Pair<Float, Float>? {
+		val refView: View? = composeView ?: mShadeHeaderView ?: mPhoneStatusbarView
+		val landscape = if (composeConfig != null) {
+			composeConfig.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+				(composeConfig.screenWidthDp <= 0 || composeConfig.screenHeightDp <= 0 || composeConfig.screenWidthDp > composeConfig.screenHeightDp)
 		} else {
-			val dm = (refView?.context ?: mContext).resources.displayMetrics
-			val screenWidth = dm?.widthPixels ?: 0
-			val density = dm?.density ?: 0f
-			if (screenWidth <= 0 || density <= 0f) {
-				null
-			} else {
-				val (cutoutStart, cutoutEnd) = getCutoutSafeInsets(refView)
-				val isRtl = (refView?.layoutDirection ?: mContext.resources.configuration.layoutDirection) ==
-					View.LAYOUT_DIRECTION_RTL
-				val cutoutSide = resolveCutoutSide(cutoutStart, cutoutEnd, rotation, isRtl)
-				val basePaddingDp = refView?.let { (getQsPanelPaddingPx(it) / density).takeIf { dp -> dp > 0f } } ?: 16f
-				val startDp = if (cutoutSide != CutoutSide.START && LandscapeSBPaddingStart != PADDING_DEFAULT) {
-					((LandscapeSBPaddingStart * SHADE_HEADER_LANDSCAPE_MULTIPLIER * screenWidth / 100f) / density - basePaddingDp)
-						.coerceAtLeast(0f)
-				} else {
-					0f
-				}
-				val endDp = if (cutoutSide != CutoutSide.END && LandscapeSBPaddingEnd != PADDING_DEFAULT) {
-					((LandscapeSBPaddingEnd * SHADE_HEADER_LANDSCAPE_MULTIPLIER * screenWidth / 100f) / density - basePaddingDp)
-						.coerceAtLeast(0f)
-				} else {
-					0f
-				}
-				if (startDp > 0f || endDp > 0f) startDp to endDp else null
-			}
+			isLandscapeStatusBar(refView)
 		}
+		if (!landscape || !hasCustomLandscapeShadePadding()) return null
 
-		cachedComposeQsPaddingIsLandscape = landscape
-		cachedComposeQsPaddingRotation = rotation
-		cachedComposeQsPaddingDp = computed
-		composeQsPaddingDirty = false
-		return computed
+		val dm = (composeView?.resources ?: refView?.context?.resources ?: mContext.resources).displayMetrics ?: return null
+		val screenWidth = if (dm.widthPixels > 0 && dm.heightPixels > 0) maxOf(dm.widthPixels, dm.heightPixels) else dm.widthPixels
+		val density = dm.density
+		if (screenWidth <= 0 || density <= 0f) return null
+
+		val rotation = getDisplayRotation(refView)
+		val (cutoutStart, cutoutEnd) = getCutoutSafeInsets(refView)
+		val isRtl = (composeConfig?.layoutDirection ?: refView?.layoutDirection ?: mContext.resources.configuration.layoutDirection) ==
+			View.LAYOUT_DIRECTION_RTL
+		val cutoutSide = resolveCutoutSide(cutoutStart, cutoutEnd, rotation, isRtl)
+		val basePaddingDp = refView?.let { (getDimensionPixelSize(it, "qs_panel_padding", 0) / density).takeIf { dp -> dp > 0f } } ?: 16f
+		val startDp = if (cutoutSide != CutoutSide.START && LandscapeSBPaddingStart != PADDING_DEFAULT) {
+			((LandscapeSBPaddingStart * SHADE_HEADER_LANDSCAPE_MULTIPLIER * screenWidth / 100f) / density - basePaddingDp)
+				.coerceAtLeast(0f)
+		} else {
+			0f
+		}
+		val endDp = if (cutoutSide != CutoutSide.END && LandscapeSBPaddingEnd != PADDING_DEFAULT) {
+			((LandscapeSBPaddingEnd * SHADE_HEADER_LANDSCAPE_MULTIPLIER * screenWidth / 100f) / density - basePaddingDp)
+				.coerceAtLeast(0f)
+		} else {
+			0f
+		}
+		return if (startDp > 0f || endDp > 0f) startDp to endDp else null
 	}
 
 	/**
@@ -3194,26 +3214,33 @@ constructor(context: Context) : XposedModPack(context) {
 				.takeIf { it.clazz != null }
 				?.before(Pattern.compile("^(?:CutoutAwareShadeHeader|ExpandedShadeHeader)$"))
 				?.run { param ->
-					val isLandscape = isLandscapeStatusBar()
-					if (!isLandscape && !composeHeaderPaddingApplied) return@run
-
-					if (isLandscape) {
-						try {
-							composePaddingVersionState?.let { composeStateGetIntMethod?.invoke(it) }
-						} catch (ignored: Throwable) {}
-						if (!hasCustomLandscapeShadePadding() && !composeHeaderPaddingApplied) return@run
-					}
+					if (!hasCustomLandscapeShadePadding() && !composeHeaderPaddingApplied) return@run
 
 					val method = param.method as? Method ?: return@run
 					val meta = resolveComposeModifierMeta(method, modifierClass)
 					val modifierIndex = meta.modifierIndex
 					if (modifierIndex == -1) return@run
 
-					val rawModifier = param.args.getOrNull(modifierIndex)
-					val baseModifier = rawModifier?.let { composePaddingBaseModifiers[it] ?: it }
-					val extraPadding = getComposeQsHeaderExtraPaddingDp()
+					val composer = if (meta.composerIndex >= 0) param.args.getOrNull(meta.composerIndex) else null
+					val composeConfig = consumeLocal(composer, localConfigurationCompositionLocal) as? Configuration
+					val composeView = consumeLocal(composer, localViewCompositionLocal) as? View
 
-					val replaced = if (extraPadding != null) {
+					try {
+						composePaddingVersionState?.let { composeStateGetIntMethod?.invoke(it) }
+					} catch (ignored: Throwable) {}
+
+					val extraPadding = getComposeQsHeaderExtraPaddingDp(composeView, composeConfig)
+					if (extraPadding == null && !composeHeaderPaddingApplied) return@run
+
+					val rawModifier = param.args.getOrNull(modifierIndex)
+					val baseModifier = rawModifier?.let {
+						synchronized(composePaddingBaseModifiers) {
+							composePaddingBaseModifiers[IdentityWeakKey(it)] ?: it
+						}
+					}
+
+					var clearModifierChangedBits = false
+					if (extraPadding != null) {
 						val targetBase = baseModifier ?: composeEmptyModifier ?: return@run
 						val paddedModifier = try {
 							paddingMethod.invoke(
@@ -3229,35 +3256,38 @@ constructor(context: Context) : XposedModPack(context) {
 							null
 						} ?: return@run
 						synchronized(composePaddingBaseModifiers) {
-							if (composePaddingBaseModifiers.size >= 64) {
-								composePaddingBaseModifiers.clear()
-							}
-							composePaddingBaseModifiers[paddedModifier] = targetBase
+							composePaddingBaseModifiers.keys.removeIf { it.ref.get() == null }
+							composePaddingBaseModifiers[IdentityWeakKey(paddedModifier)] = targetBase
 						}
 						composeHeaderPaddingApplied = true
 						param.args[modifierIndex] = paddedModifier
-						true
+						clearModifierChangedBits = true
 					} else if (rawModifier != null && baseModifier != null && rawModifier !== baseModifier) {
-						composePaddingBaseModifiers.remove(rawModifier)
-						composeHeaderPaddingApplied = composePaddingBaseModifiers.isNotEmpty()
-						param.args[modifierIndex] = baseModifier
-						true
-					} else {
-						if (extraPadding == null && composePaddingBaseModifiers.isEmpty()) {
-							composeHeaderPaddingApplied = false
+						synchronized(composePaddingBaseModifiers) {
+							composePaddingBaseModifiers.remove(IdentityWeakKey(rawModifier))
 						}
-						false
+						param.args[modifierIndex] = baseModifier
+						clearModifierChangedBits = true
+					} else if (composeHeaderPaddingApplied) {
+						if (rawModifier == null && meta.defaultIndex >= 0 && composeEmptyModifier != null) {
+							param.args[modifierIndex] = composeEmptyModifier
+						}
+						clearModifierChangedBits = true
 					}
 
-					if (replaced) {
+					if (clearModifierChangedBits) {
 						if (meta.changedIndex >= 0) {
 							val changed = param.args.getOrNull(meta.changedIndex) as? Int
-							val shift = 1 + (modifierIndex % 10) * 3
+							val shift = (if (modifierIndex < 10) 1 else 0) + (modifierIndex % 10) * 3
 							if (changed != null && shift + 1 < Int.SIZE_BITS) {
 								param.args[meta.changedIndex] = changed and (0x3 shl shift).inv()
 							}
 						}
-						if (rawModifier == null && meta.defaultIndex >= 0 && modifierIndex < Int.SIZE_BITS) {
+						if (rawModifier == null &&
+							param.args.getOrNull(modifierIndex) != null &&
+							meta.defaultIndex >= 0 &&
+							modifierIndex < Int.SIZE_BITS
+						) {
 							val defaultMask = param.args.getOrNull(meta.defaultIndex) as? Int
 							if (defaultMask != null) {
 								param.args[meta.defaultIndex] = defaultMask and (1 shl modifierIndex).inv()
@@ -3788,7 +3818,13 @@ constructor(context: Context) : XposedModPack(context) {
 		outState["lastStatusBarRotation"] = lastStatusBarRotation
 		synchronized(composePaddingBaseModifiers) {
 			if (composePaddingBaseModifiers.isNotEmpty()) {
-				outState["composePaddingBaseModifiers"] = IdentityHashMap(composePaddingBaseModifiers)
+				val snapshot = IdentityHashMap<Any, Any>()
+				for ((k, v) in composePaddingBaseModifiers) {
+					k.ref.get()?.let { target -> snapshot[target] = v }
+				}
+				if (snapshot.isNotEmpty()) {
+					outState["composePaddingBaseModifiers"] = snapshot
+				}
 			}
 		}
 		outState["aodNic"] = AODNIC
@@ -3848,7 +3884,9 @@ constructor(context: Context) : XposedModPack(context) {
 		(savedState["composePaddingBaseModifiers"] as? Map<Any, Any>)?.let { saved ->
 			synchronized(composePaddingBaseModifiers) {
 				composePaddingBaseModifiers.clear()
-				composePaddingBaseModifiers.putAll(saved)
+				for ((k, v) in saved) {
+					composePaddingBaseModifiers[IdentityWeakKey(k)] = v
+				}
 			}
 		}
 		AODNIC = savedState["aodNic"]
@@ -3938,10 +3976,15 @@ constructor(context: Context) : XposedModPack(context) {
 		sbivGetIconScaleIncreasedMethod = null
 		viewSetMeasuredDimensionMethod = null
 		composeModifierMetaCache.clear()
-		composePaddingBaseModifiers.clear()
+		synchronized(composePaddingBaseModifiers) {
+			composePaddingBaseModifiers.clear()
+		}
 		composeWrappedModifiers.clear()
 		composeClickHandlers.clear()
 		composePaddingVersionState = null
+		localViewCompositionLocal = null
+		localConfigurationCompositionLocal = null
+		composerConsumeMethod = null
 		clearDimenCaches()
 		unregisterVoDataCallback()
 		tmVoMethodsResolved = false
