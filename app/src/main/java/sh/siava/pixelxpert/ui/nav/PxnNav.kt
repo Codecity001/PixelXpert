@@ -61,6 +61,7 @@ import sh.siava.pixelxpert.R
 import sh.siava.pixelxpert.data.PrefStore
 import sh.siava.pixelxpert.theme.LocalPxnMotionScheme
 import sh.siava.pixelxpert.theme.PxnMotionScheme
+import sh.siava.pixelxpert.ui.components.SettingsHeroHeader
 import sh.siava.pixelxpert.ui.debug.HookAuditScreen
 import sh.siava.pixelxpert.ui.hooks.HooksScreen
 import sh.siava.pixelxpert.ui.prefs.GestureNavIndicators
@@ -535,12 +536,22 @@ fun PxnNav(startRoute: Route? = null) {
 					entry<Route.Update> { NavScene { UpdateScreen(store = store) } }
 					entry<Route.Hooks> { NavScene { HooksScreen(store = store) } }
 					entry<Route.Settings> {
+						val themedIcon = remember(revision) {
+							runCatching { store.getBoolean("AlternativeThemedAppIcon", false) }
+								.getOrDefault(false)
+						}
 						NavScene {
 							PrefScreenContent(
 								screen = own_prefs_header,
 								store = store,
 								onNavigate = ::push,
 								onSearch = { pushTarget(Route.Search) },
+								header = {
+									SettingsHeroHeader(
+										themed = themedIcon,
+										onOpenHookAudit = { pushTarget(Route.HookAudit) },
+									)
+								},
 							)
 						}
 					}

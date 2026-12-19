@@ -142,6 +142,7 @@ fun PrefScreenContent(
 	onNavigate: (route: String, title: Int) -> Unit,
 	onSearch: () -> Unit = {},
 	modifier: Modifier = Modifier,
+	header: (@Composable () -> Unit)? = null,
 ) {
 	// Re-reads every value whenever any preference is written.
 	val revision by store.revision.collectAsState()
@@ -167,6 +168,9 @@ fun PrefScreenContent(
 		modifier = modifier.fillMaxSize(),
 		contentPadding = PaddingValues(bottom = 32.dp),
 	) {
+		if (header != null) {
+			item { header() }
+		}
 		// Deliberately no key lambda. Several generated <category> nodes carry no
 		// android:title, so any title-derived key collides ("c:0" was already
 		// used). The list is positional so rows appear and disappear correctly

@@ -1,13 +1,10 @@
 package sh.siava.pixelxpert
 
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -31,24 +28,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.toBitmap
+import org.koin.android.ext.android.inject
 import sh.siava.pixelxpert.BuildConfig
+import sh.siava.pixelxpert.data.PrefStore
 import sh.siava.pixelxpert.theme.PxnTheme
+import sh.siava.pixelxpert.ui.components.AnimatedPixelXpertIcon
+import sh.siava.pixelxpert.ui.components.SplashCheckState
 import sh.siava.pixelxpert.util.ModuleInstaller
 import sh.siava.pixelxpert.util.PixelGate
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
-
-private enum class CheckState { RUNNING, DONE, FAILED }
 
 /**
  * Launcher entry point: verify root, connect the root service, then admit.
@@ -77,12 +72,14 @@ private enum class CheckState { RUNNING, DONE, FAILED }
  */
 class SplashActivity : ComponentActivity() {
 
+	private val store: PrefStore by inject()
+
 	/** Counts down only when root is granted; stays at 1 on denial. */
 	private val rootCheckPassed = CountDownLatch(1)
 
-	private var rootState by mutableStateOf(CheckState.RUNNING)
-	private var serviceState by mutableStateOf(CheckState.RUNNING)
-	private var pixelState by mutableStateOf(CheckState.RUNNING)
+	private var rootState by mutableStateOf(SplashCheckState.RUNNING)
+	private var serviceState by mutableStateOf(SplashCheckState.RUNNING)
+	private var pixelState by mutableStateOf(SplashCheckState.RUNNING)
 
 	/**
 	 * Counts down once check 3 has settled, pass or fail.
@@ -96,6 +93,12 @@ class SplashActivity : ComponentActivity() {
 
 	/** Check 3's verdict; a non-null token means the device was refused. */
 	@Volatile private var pixelReason: String? = null
+
+	/** Counts down when the splash icon animation finishes its completion beat. */
+	private val animationFinished = CountDownLatch(1)
+
+	/** Tracked so [onDestroy] can interrupt a waiting handoff immediately. */
+	@Volatile private var gateThread: Thread? = null
 
 	/** Non-null once a check has failed; drives the blocking exit dialog. */
 	private var failure by mutableStateOf<CharSequence?>(null)
@@ -117,10 +120,10 @@ class SplashActivity : ComponentActivity() {
 				failure = getString(R.string.root_access_denied)
 			}
 
-			rootState = if (granted) CheckState.DONE else CheckState.FAILED
+			rootState = if (granted) SplashCheckState.DONE else SplashCheckState.FAILED
 		}
 
-		thread(name = "pxn-splash-gate") {
+		gateThread = thread(name = "pxn-splash-gate") {
 			try {
 				// Never satisfied when check 1 failed, so nothing beyond the
 				// dialog happens - waiting here forever is deliberate.
@@ -135,18 +138,25 @@ class SplashActivity : ComponentActivity() {
 				app.rootServiceConnected.await()
 
 				val connected = app.rootServiceConnected.count == 0L
-				serviceState = if (connected) CheckState.DONE else CheckState.FAILED
+				serviceState = if (connected) SplashCheckState.DONE else SplashCheckState.FAILED
 
 				// Check 3 runs alongside this one, but the screen must not
 				// hand over until it has answered: refusing the device is
 				// the whole point of asking.
 				pixelCheckDone.await()
 
-				// Held for a second on purpose: it should not feel like it
-				// flashed past.
-				Thread.sleep(1000)
-
 				val reason = pixelReason
+				if (connected && reason == null) {
+					// Wait for the splash icon animation + brief resting beat, with a
+					// bounded safety timeout so the activity can never hang.
+					animationFinished.await(2200, TimeUnit.MILLISECONDS)
+				} else {
+					// Let the horizontal error shake play out before the exit dialog appears.
+					Thread.sleep(450)
+				}
+
+				if (isFinishing || isDestroyed) return@thread
+
 				when {
 					!connected -> failure = getString(R.string.root_service_failed)
 
@@ -176,56 +186,44 @@ class SplashActivity : ComponentActivity() {
 
 			val reason = PixelGate.evaluate()
 			pixelReason = reason
-			pixelState = if (reason == null) CheckState.DONE else CheckState.FAILED
+			pixelState = if (reason == null) SplashCheckState.DONE else SplashCheckState.FAILED
 			pixelCheckDone.countDown()
 		}
 
 		setContent {
 			PxnTheme {
+				val themedIcon = remember {
+					runCatching { store.getBoolean("AlternativeThemedAppIcon", false) }
+						.getOrDefault(false)
+				}
 				SplashContent(
 					rootState = rootState,
 					serviceState = serviceState,
 					pixelState = pixelState,
+					themed = themedIcon,
 					failure = failure,
+					onAnimationFinished = { animationFinished.countDown() },
 					onExit = { System.exit(0) },
 				)
 			}
 		}
 	}
 
-
-}
-
-/**
- * Rasterises the launcher icon for display.
- *
- * `R.mipmap.ic_launcher` resolves to an `<adaptive-icon>` XML on API 31+, and
- * `painterResource` refuses those with "Only VectorDrawables and rasterized
- * asset types are supported". There is no raster fallback in this project, so
- * the drawable is drawn into a bitmap once and reused.
- */
-@Composable
-private fun rememberLauncherIcon(): ImageBitmap {
-	val context = LocalContext.current
-	return remember(context) {
-		val drawable = ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
-			?: error("launcher icon missing")
-
-		// Adaptive icons report the size of their layers; fall back rather
-		// than let a negative intrinsic size reach Bitmap.createBitmap.
-		drawable.toBitmap(
-			drawable.intrinsicWidth.takeIf { it > 0 } ?: 256,
-			drawable.intrinsicHeight.takeIf { it > 0 } ?: 256,
-		).asImageBitmap()
+	override fun onDestroy() {
+		animationFinished.countDown()
+		gateThread?.interrupt()
+		super.onDestroy()
 	}
 }
 
 @Composable
 private fun SplashContent(
-	rootState: CheckState,
-	serviceState: CheckState,
-	pixelState: CheckState,
+	rootState: SplashCheckState,
+	serviceState: SplashCheckState,
+	pixelState: SplashCheckState,
+	themed: Boolean,
 	failure: CharSequence?,
+	onAnimationFinished: () -> Unit,
 	onExit: () -> Unit,
 ) {
 	Column(
@@ -235,10 +233,13 @@ private fun SplashContent(
 		verticalArrangement = Arrangement.Center,
 		horizontalAlignment = Alignment.CenterHorizontally,
 	) {
-		Image(
-			bitmap = rememberLauncherIcon(),
-			contentDescription = null,
+		AnimatedPixelXpertIcon(
+			rootState = rootState,
+			serviceState = serviceState,
+			pixelState = pixelState,
+			themed = themed,
 			modifier = Modifier.size(120.dp),
+			onAnimationFinished = onAnimationFinished,
 		)
 
 		Text(
@@ -283,7 +284,7 @@ private fun SplashContent(
 }
 
 @Composable
-private fun CheckRow(label: String, state: CheckState, modifier: Modifier = Modifier) {
+private fun CheckRow(label: String, state: SplashCheckState, modifier: Modifier = Modifier) {
 	Row(
 		modifier = modifier
 			.fillMaxWidth()
@@ -291,13 +292,13 @@ private fun CheckRow(label: String, state: CheckState, modifier: Modifier = Modi
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		when (state) {
-			CheckState.RUNNING -> CircularProgressIndicator(
+			SplashCheckState.RUNNING -> CircularProgressIndicator(
 				modifier = Modifier.size(32.dp),
 				color = colorResource(R.color.launcher_accent),
 			)
 
 			// ic_success fills with launcher_accent itself, so no tint.
-			CheckState.DONE -> Icon(
+			SplashCheckState.DONE -> Icon(
 				painter = painterResource(R.drawable.ic_success),
 				contentDescription = null,
 				modifier = Modifier.size(32.dp),
@@ -306,7 +307,7 @@ private fun CheckRow(label: String, state: CheckState, modifier: Modifier = Modi
 
 			// ic_fail is a white glyph the XML tinted red; painterResource
 			// does not carry that tint over, so apply it here.
-			CheckState.FAILED -> Icon(
+			SplashCheckState.FAILED -> Icon(
 				painter = painterResource(R.drawable.ic_fail),
 				contentDescription = null,
 				modifier = Modifier.size(32.dp),

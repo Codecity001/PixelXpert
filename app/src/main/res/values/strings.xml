@@ -665,4 +665,8 @@
     <string name="hook_audit_copied">Report copied to clipboard</string>
     <string name="hook_audit_waiting">Waiting for hooked processes to reply…</string>
     <string name="hook_audit_waiting_desc">Ensure the module is enabled in LSPosed, target apps are selected in scope, and they have been restarted. Tap Refresh to request audit. A SystemUI restart might be needed!</string>
+    <plurals name="hook_audit_easter_egg_steps">
+        <item quantity="one">%d more tap to open Hook Audit</item>
+        <item quantity="other">%d more taps to open Hook Audit</item>
+    </plurals>
 </resources>
