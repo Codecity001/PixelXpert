@@ -1,6 +1,9 @@
 package sh.siava.pixelxpert.xposed.modpacks.systemui
 
+import android.app.ActivityOptions
+import android.app.PendingIntent
 import android.content.Context
+import android.os.Bundle
 import io.github.libxposed.api.XposedModuleInterface
 import sh.siava.pixelxpert.xposed.XPrefs.Xprefs
 import sh.siava.pixelxpert.xposed.XposedModPack
@@ -8,16 +11,16 @@ import sh.siava.pixelxpert.xposed.annotations.SystemUIModPack
 import sh.siava.pixelxpert.xposed.utils.reflection.ReflectedClass
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.getObjectField
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.setObjectField
+import sh.siava.pixelxpert.xposed.utils.toolkit.Logger
 import java.util.regex.Pattern
 
 /**
  * Tweaks two SystemUI feature-flag consumers that the module cannot change at
  * the flag level: the clipboard overlay's smart-action controller is told the
- * remote-action flag is on, and the mobile mappings config is told whether to
- * show "4G" for LTE depending on the selected LTE/4G icon style.
- *
- * Both are plain after-hooks on the classes that read the flags, so they keep
- * working on builds where the DeviceConfig read itself is inlined or absent.
+ * remote-action flag is on (and `PendingIntent#send` for `.clipboardoverlay.`
+ * callers opts in to background activity launches so smart actions aren't
+ * blocked), and the mobile mappings config is told whether to show "4G" for
+ * LTE depending on the selected LTE/4G icon style.
  */
 @SystemUIModPack
 class FeatureFlagsMods(context: Context) : XposedModPack(context) {
@@ -51,18 +54,6 @@ class FeatureFlagsMods(context: Context) : XposedModPack(context) {
 	}
 
 	override fun onPackageLoaded(PRParam: XposedModuleInterface.PackageReadyParam) {
-		/*		ReflectedClass DeviceConfigClass = ReflectedClass.of("android.provider.DeviceConfig");
-
-		hookAllMethods(DeviceConfigClass, "getBoolean", new XC_MethodHook() {
-			@Override
-			protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
-				if(param.args[0].equals(NAMESPACE_SYSTEMUI) && param.args[1].equals(CLIPBOARD_OVERLAY_SHOW_ACTIONS))
-				{
-					param.setResult(EnableClipboardSmartActions);
-				}
-			}
-		});*/
-		// replaced with this:
 		val ClipboardOverlayControllerClass = ReflectedClass.of(
 			"com.android.systemui.clipboardoverlay.ClipboardOverlayController",
 		)
@@ -76,6 +67,33 @@ class FeatureFlagsMods(context: Context) : XposedModPack(context) {
 						"isRemote",
 						true,
 					)
+				}
+			}
+
+		ReflectedClass.of(PendingIntent::class.java)
+			.before("send")
+			.run { param ->
+				if (param.args.lastOrNull() is Bundle) return@run
+				val isZeroArg = param.args.isEmpty()
+				val isSevenArgNullOptions = param.args.size == 7 && param.args[6] == null
+				if (!isZeroArg && !isSevenArgNullOptions) return@run
+				if (Thread.currentThread().stackTrace.none { it.className.contains(".clipboardoverlay.") }) return@run
+
+				val options = ActivityOptions.makeBasic()
+					.setPendingIntentBackgroundActivityStartMode(
+						ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS,
+					)
+					.toBundle()
+
+				if (isSevenArgNullOptions) {
+					param.args[6] = options
+				} else {
+					try {
+						(param.thisObject as PendingIntent).send(options)
+					} catch (e: PendingIntent.CanceledException) {
+						Logger.log("FeatureFlagsMods: Failed to send clipboard smart action: ${e.message}")
+					}
+					param.setResult(null)
 				}
 			}
 
