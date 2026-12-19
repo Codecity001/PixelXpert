@@ -1,3 +1,8 @@
+**canary-549**
+- feat(ui): add animated PixelXpert splash icon and Settings hero header
+- Tap 7 times on PixelXpertIcon in settings page for HookAuditor
+-   fix(statusbar): prevent stale landscape padding on portrait Compose QS header
+  
 **canary-548**
 - fix(FeatureFlagsMods): opt in to BAL for clipboard smart actions
 
