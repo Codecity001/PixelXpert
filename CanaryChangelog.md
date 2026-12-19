@@ -1,3 +1,6 @@
+**canary-548**
+- fix(FeatureFlagsMods): opt in to BAL for clipboard smart actions
+
 **canary-547**
   - fix(KeyGuardPinScrambler): shuffle Compose PIN pad before first composition
   
