@@ -834,6 +834,34 @@ object SystemUIInspector {
 				utilized = true,
 			),
 		)
+		lockscreenItems.add(
+			InspectionUtils.checkField(
+				classLoader,
+				"com.android.systemui.keyguard.ui.viewmodel.DeviceEntryIconViewModel",
+				"useBackgroundProtection",
+				"DeviceEntryIconViewModel.useBackgroundProtection (UDFPS Background)",
+				utilized = true,
+			),
+		)
+		lockscreenItems.add(
+			InspectionUtils.checkMethod(
+				classLoader,
+				"com.android.internal.graphics.drawable.BackgroundBlurDrawable",
+				"setAlpha",
+				"BackgroundBlurDrawable#setAlpha (UDFPS Blur Hide)",
+				paramTypes = arrayOf(Int::class.javaPrimitiveType!!),
+				utilized = true,
+			),
+		)
+		lockscreenItems.add(
+			InspectionUtils.checkConstructor(
+				classLoader,
+				"kotlinx.coroutines.flow.StateFlowImpl",
+				"StateFlowImpl.<init>(Object) (UDFPS StateFlow)",
+				paramTypes = arrayOf(Any::class.java),
+				utilized = true,
+			),
+		)
 
 		// UDFPS Controller (PhoneUdfpsController in modern builds, UdfpsController in earlier)
 		var udfpsController = InspectionUtils.checkClass(

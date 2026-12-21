@@ -38,6 +38,7 @@ class UDFPSManager(context: Context) : XposedModPack(context) {
 	}
 
 	private val mViews = Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap<View, Boolean>()))
+	private val mBgViews = Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap<ImageView, Boolean>()))
 	private var mDeviceEntryIconViewModel: Any? = null
 	private var ReadonlyStateFlowClass: ReflectedClass? = null
 	private val mAttachListener =
@@ -87,6 +88,14 @@ class UDFPSManager(context: Context) : XposedModPack(context) {
 		DeviceEntryIconViewClass
 			.afterConstruction()
 			.run { param -> adoptView(param.thisObject as View) }
+
+		ReflectedClass.of("com.android.internal.graphics.drawable.BackgroundBlurDrawable")
+			.before("setAlpha")
+			.run { param ->
+				if ((transparentBG || transparentFG) && isTrackedBgDrawable(param.thisObject)) {
+					param.args[0] = TRANSPARENT
+				}
+			}
 	}
 
 	override fun onSaveHotReloadState(outState: MutableMap<String, Any?>) {
@@ -108,6 +117,7 @@ class UDFPSManager(context: Context) : XposedModPack(context) {
 
 	private fun adoptView(view: View) {
 		if (mViews.add(view)) {
+			(getObjectField(view, "bgView") as? ImageView)?.let { mBgViews.add(it) }
 			view.addOnAttachStateChangeListener(mAttachListener)
 			view.addOnLayoutChangeListener(mLayoutListener)
 		}
@@ -116,7 +126,15 @@ class UDFPSManager(context: Context) : XposedModPack(context) {
 		applyUDFPSGraphics(view, false)
 	}
 
+	private fun isTrackedBgDrawable(drawable: Any?): Boolean {
+		if (drawable == null) return false
+		synchronized(mBgViews) {
+			return mBgViews.any { it.background === drawable }
+		}
+	}
+
 	private fun detachViews() {
+		mBgViews.clear()
 		val views = synchronized(mViews) {
 			val copy = mViews.toList()
 			mViews.clear()
