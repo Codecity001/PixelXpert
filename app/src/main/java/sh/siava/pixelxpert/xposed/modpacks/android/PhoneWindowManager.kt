@@ -73,7 +73,7 @@ class PhoneWindowManager(context: Context) : XposedModPack(context) {
 				val action = intent.action
 				when (action) {
 					Constants.ACTION_HOME -> callMethod(windowMan, "launchHomeFromHotKey", Display.DEFAULT_DISPLAY)
-					Constants.ACTION_BACK -> callMethod(windowMan, "backKeyPress")
+					Constants.ACTION_BACK -> callMethod(windowMan, "backKeyPress", Display.DEFAULT_DISPLAY)
 					Constants.ACTION_SLEEP -> SystemUtils.sleep()
 					Constants.ACTION_TORCH -> SystemUtils.toggleFlash(Xprefs.getBoolean("AnimateFlashlight", false))
 					Constants.ACTION_SWITCH_APP_PROFILE -> switchAppProfile()

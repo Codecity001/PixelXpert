@@ -16,7 +16,6 @@ import android.view.KeyEvent.KEYCODE_VOLUME_DOWN
 import android.view.KeyEvent.KEYCODE_VOLUME_UP
 import android.view.ViewConfiguration
 import io.github.libxposed.api.XposedModuleInterface
-import org.apache.commons.lang3.SystemProperties
 import sh.siava.pixelxpert.xposed.XPrefs.Xprefs
 import sh.siava.pixelxpert.xposed.XposedModPack
 import sh.siava.pixelxpert.xposed.annotations.FrameworkModPack
@@ -24,6 +23,8 @@ import sh.siava.pixelxpert.xposed.utils.SystemUtils
 import sh.siava.pixelxpert.xposed.utils.reflection.ReflectedClass
 import sh.siava.pixelxpert.xposed.utils.reflection.ReflectedMethod
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.callMethod
+import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.callStaticMethod
+import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.findClassIfExists
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.getObjectField
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.setObjectField
 
@@ -115,6 +116,7 @@ class ScreenOffKeys(context: Context) : XposedModPack(context) {
 			AnimateFlashlight = Xprefs.getBoolean("AnimateFlashlight", false)
 			//noinspection ResultOfMethodCallIgnored
 			SystemUtils.CameraManager() // init CameraManager to listen to flash status
+			if (windowMan != null) syncCameraDoubleTapPowerEnabled(syncStockOnDefault = true)
 		} catch (ignored: Throwable) {
 		}
 	}
@@ -135,7 +137,16 @@ class ScreenOffKeys(context: Context) : XposedModPack(context) {
 			val PowerKeyRuleClass = ReflectedClass.of("com.android.server.policy.PhoneWindowManager\$PowerKeyRule")
 			val GestureLauncherServiceClass = ReflectedClass.of("com.android.server.GestureLauncherService")
 
-			launchAssistActionMethod = ReflectedMethod.ofName(PhoneWindowManagerClass, "launchAssistAction")
+			launchAssistActionMethod = runCatching {
+				ReflectedMethod.ofExactData(
+					PhoneWindowManagerClass,
+					"launchAssistAction",
+					String::class.java,
+					Int::class.javaPrimitiveType!!,
+					Long::class.javaPrimitiveType!!,
+					Int::class.javaPrimitiveType!!,
+				)
+			}.getOrNull()
 
 			GestureLauncherServiceClass
 				.before("handleCameraGesture")
@@ -162,12 +173,7 @@ class ScreenOffKeys(context: Context) : XposedModPack(context) {
 				.after("enableScreen")
 				.run { param ->
 					windowMan = param.thisObject
-
-					setObjectField(
-						getObjectField(param.thisObject, "mGestureLauncherService"),
-						"mCameraDoubleTapPowerEnabled",
-						true,
-					)
+					syncCameraDoubleTapPowerEnabled(syncStockOnDefault = false)
 				}
 
 			PhoneWindowManagerClass
@@ -338,11 +344,25 @@ class ScreenOffKeys(context: Context) : XposedModPack(context) {
 	}
 
 	private fun adjustFlashStep(keyCode: Int) {
-		val step = (if (keyCode == KEYCODE_VOLUME_UP) 1f else -1f) /
-			SystemProperties.getInt("ro.config.media_vol_steps") { 10 }
+		val sysProps = findClassIfExists("android.os.SystemProperties", mContext.classLoader)
+		val steps = runCatching { callStaticMethod(sysProps, "getInt", "ro.config.media_vol_steps", 10) as Int }
+			.getOrDefault(10)
+			.coerceAtLeast(1)
+		val step = (if (keyCode == KEYCODE_VOLUME_UP) 1f else -1f) / steps
 
 		val newLevel = SystemUtils.getFlashlightLevel(SystemUtils.getFlashStrengthPCT() + step)
 		SystemUtils.setFlash(true, newLevel, false)
+	}
+
+	private fun syncCameraDoubleTapPowerEnabled(syncStockOnDefault: Boolean) {
+		val gls = runCatching { getObjectField(windowMan, "mGestureLauncherService") }.getOrNull() ?: return
+		val customDoublePress = doublePressPowerButtonScreenOff != PHYSICAL_ACTION_DEFAULT ||
+			doublePressPowerButtonScreenOn != PHYSICAL_ACTION_DEFAULT
+		if (customDoublePress) {
+			setObjectField(gls, "mCameraDoubleTapPowerEnabled", true)
+		} else if (syncStockOnDefault) {
+			runCatching { callMethod(gls, "updateCameraDoubleTapPowerEnabled") }
+		}
 	}
 
 	private fun resolveAction(keyCode: Int, screenIsOn: Boolean, initCamera: Boolean = true): Int = when (keyCode) {
@@ -458,7 +478,7 @@ class ScreenOffKeys(context: Context) : XposedModPack(context) {
 
 				PHYSICAL_ACTION_ASSISTANT -> {
 					try {
-						launchAssistActionMethod!!.invoke(
+						launchAssistActionMethod?.invoke(
 							windowMan,
 							null,
 							-2,

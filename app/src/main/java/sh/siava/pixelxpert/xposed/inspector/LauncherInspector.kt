@@ -171,8 +171,8 @@ object LauncherInspector {
 			InspectionUtils.checkMethod(
 				classLoader,
 				"com.android.launcher3.touch.WorkspaceTouchListener",
-				"onTouch",
-				"WorkspaceTouchListener#onTouch (Home Screen Double Tap)",
+				"onDoubleTapEvent",
+				"WorkspaceTouchListener#onDoubleTapEvent (Home Screen Double Tap)",
 				utilized = true,
 			),
 		)

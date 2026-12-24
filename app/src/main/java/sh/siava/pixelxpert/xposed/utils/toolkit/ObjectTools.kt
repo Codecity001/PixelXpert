@@ -109,15 +109,25 @@ object ObjectTools {
 
 	@JvmStatic
 	fun getStateFlowImplOf(`object`: Any): Any {
-		val StateFlowImplClass = ReflectedClass.of("kotlinx.coroutines.flow.StateFlowImpl")
-		val AtomicRefClass = ReflectedClass.of("kotlinx.atomicfu.AtomicRef")
+		val StateFlowImplClass = ReflectedClass.of("kotlinx.coroutines.flow.StateFlowImpl").clazz
+			?: throw ClassNotFoundException("kotlinx.coroutines.flow.StateFlowImpl")
 
-		val atomicRef = ObjenesisHelper.newInstance(AtomicRefClass.clazz)
-		Reflection.setObjectField(atomicRef, "value", `object`)
+		runCatching {
+			return StateFlowImplClass
+				.getDeclaredConstructor(Any::class.java)
+				.apply { isAccessible = true }
+				.newInstance(`object`)
+		}
 
-		val stateFlow = ObjenesisHelper.newInstance(StateFlowImplClass.clazz)
-
-		Reflection.setObjectField(stateFlow, "_state", atomicRef)
+		val stateFlow = ObjenesisHelper.newInstance(StateFlowImplClass)
+		if (Reflection.findFieldIfExists(StateFlowImplClass, "_state\$volatile") != null) {
+			Reflection.setObjectField(stateFlow, "_state\$volatile", `object`)
+		} else {
+			val AtomicRefClass = ReflectedClass.of("kotlinx.atomicfu.AtomicRef").clazz
+			val atomicRef = ObjenesisHelper.newInstance(AtomicRefClass)
+			Reflection.setObjectField(atomicRef, "value", `object`)
+			Reflection.setObjectField(stateFlow, "_state", atomicRef)
+		}
 
 		return stateFlow
 	}

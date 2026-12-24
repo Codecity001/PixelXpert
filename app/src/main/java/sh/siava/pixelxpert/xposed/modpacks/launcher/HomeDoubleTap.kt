@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.provider.MediaStore
-import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
@@ -43,23 +42,6 @@ class HomeDoubleTap(context: Context) : XposedModPack(context) {
 	private var doubleTapAction = NO_ACTION
 	private var normalState: Any? = null
 	private var afvClass: Class<*>? = null
-	private var activeListener: Any? = null
-	private var activeView: View? = null
-
-	private val detector by lazy {
-		GestureDetector(
-			mContext,
-			object : GestureDetector.SimpleOnGestureListener() {
-				override fun onDoubleTapEvent(e: MotionEvent): Boolean {
-					if (e.actionMasked != MotionEvent.ACTION_UP) return false
-					if (activeListener?.let(::isHomeIdle) != true) return false
-					triggerHapticFeedback()
-					runAction(doubleTapAction)
-					return true
-				}
-			},
-		)
-	}
 
 	override fun onPreferenceUpdated(vararg key: String?) {
 		doubleTapAction = Xprefs.getString("homeDoubleTapAction", "-1")?.trim()?.toIntOrNull() ?: NO_ACTION
@@ -71,23 +53,23 @@ class HomeDoubleTap(context: Context) : XposedModPack(context) {
 		afvClass = ReflectedClass.ofIfPossible("com.android.launcher3.AbstractFloatingView").clazz
 
 		ReflectedClass.of("com.android.launcher3.touch.WorkspaceTouchListener")
-			.after("onTouch")
+			.before("onDoubleTapEvent")
 			.id("pxn-home-double-tap")
 			.run { param ->
 				if (doubleTapAction == NO_ACTION) return@run
+				val event = param.args.getOrNull(0) as? MotionEvent ?: return@run
+				if (event.actionMasked != MotionEvent.ACTION_UP) return@run
 				val listener = param.thisObject ?: return@run
-				val event = param.args.getOrNull(1) as? MotionEvent ?: return@run
 				if (!isHomeIdle(listener)) return@run
-				activeListener = listener
-				activeView = param.args.getOrNull(0) as? View
-				detector.onTouchEvent(event)
+				triggerHapticFeedback(listener)
+				runAction(doubleTapAction)
+				param.setResult(true)
 			}
 	}
 
-	private fun triggerHapticFeedback() {
-		val performed = activeView?.let { view ->
-			view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-		} == true
+	private fun triggerHapticFeedback(listener: Any) {
+		val workspaceView = runCatching { getObjectField(listener, "mWorkspace") as? View }.getOrNull()
+		val performed = workspaceView?.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK) == true
 		if (!performed) {
 			SystemUtils.vibrate(VibrationEffect.EFFECT_TICK, VibrationAttributes.USAGE_ACCESSIBILITY)
 		}

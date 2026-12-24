@@ -73,7 +73,7 @@ class QSTileGrid(context: Context) : XposedModPack(context) {
 			SystemUtils.doubleToggleDarkMode()
 		} else if (
 			k == "QSRowQty" || k == "QSColQty" || k == "QQSTileQty" || k == "QSRowQtyL" ||
-			k == "QSColQtyL" || k == "QQSTileQtyL" || k == "QQSRows"
+			k == "QSColQtyL" || k == "QQSTileQtyL" || k == "QQSRows" || k == "QQSRowsL"
 		) {
 			SystemUtils.doubleToggleDarkMode()
 		}

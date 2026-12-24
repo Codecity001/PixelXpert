@@ -1,6 +1,5 @@
 package sh.siava.pixelxpert.xposed.modpacks.settings
 
-import android.annotation.SuppressLint
 import android.content.Context
 import androidx.core.content.res.ResourcesCompat
 import io.github.libxposed.api.XposedModuleInterface
@@ -12,7 +11,6 @@ import sh.siava.pixelxpert.xposed.XposedModPack
 import sh.siava.pixelxpert.xposed.annotations.SettingsModPack
 import sh.siava.pixelxpert.xposed.utils.reflection.ReflectedClass
 import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.callMethod
-import sh.siava.pixelxpert.xposed.utils.reflection.Reflection.setObjectField
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
@@ -37,8 +35,6 @@ class PXSettingsLauncher(context: Context) : XposedModPack(context) {
 		private var PXInSettings = true
 	}
 
-	private var mNewSettings = true
-
 	private var mExpressiveTheme = false
 
 	override fun onPreferenceUpdated(vararg key: String?) {
@@ -52,8 +48,9 @@ class PXSettingsLauncher(context: Context) : XposedModPack(context) {
 			"androidx.preference.Preference\$OnPreferenceClickListener",
 		)
 
-		val PreferenceCategoryClass = ReflectedClass.ofIfPossible("androidx.preference.PreferenceCategory")
-		val PreferenceManagerClass = ReflectedClass.ofIfPossible("androidx.preference.PreferenceManager")
+		val UntitledCategoryClass = ReflectedClass.ofIfPossible(
+			"com.android.settingslib.widget.UntitledPreferenceCategory",
+		)
 
 		try { // A16 expressive theme needs a different icon of PX
 			val SettingsThemeHelperClass = ReflectedClass.of("com.android.settingslib.widget.SettingsThemeHelper")
@@ -62,76 +59,48 @@ class PXSettingsLauncher(context: Context) : XposedModPack(context) {
 		}
 
 		TopLevelSettingsClass
-			.after("getPreferenceScreenResId")
-			.run { param ->
-				@SuppressLint("DiscouragedApi")
-				val oldResName = mContext.resources.getIdentifier("top_level_settings", "xml", mContext.packageName)
-
-				if (param.getResult<Any?>()!!.equals(oldResName)) {
-					mNewSettings = false
-				}
-			}
-
-		TopLevelSettingsClass
 			.before("onCreateAdapter")
 			.run { param ->
-				if (PXInSettings) {
-					val PXPreference = HomepagePreferenceClass.clazz!!.getConstructor(Context::class.java).newInstance(mContext)
+				if (!PXInSettings) return@run
 
-					callMethod(
-						PXPreference,
-						"setIcon",
-						ResourcesCompat.getDrawable(
-							XPLauncher.moduleResources!!,
-							if (mExpressiveTheme) {
-								R.mipmap.ic_launcher
-							} else {
-								R.drawable.ic_notification_foreground
-							},
-							mContext.theme,
-						),
-					)
-					callMethod(PXPreference, "setTitle", XPLauncher.moduleResources!!.getString(R.string.app_name))
+				val pxPreference = HomepagePreferenceClass.clazz!!
+					.getConstructor(Context::class.java)
+					.newInstance(mContext)
 
-					val onClickListener = Proxy.newProxyInstance(
-						OnPreferenceClickListenerInterface.clazz!!.classLoader,
-						arrayOf(OnPreferenceClickListenerInterface.clazz),
-						PXClickListener(),
-					)
+				callMethod(
+					pxPreference,
+					"setIcon",
+					ResourcesCompat.getDrawable(
+						XPLauncher.moduleResources!!,
+						if (mExpressiveTheme) {
+							R.mipmap.ic_launcher
+						} else {
+							R.drawable.ic_notification_foreground
+						},
+						mContext.theme,
+					),
+				)
+				callMethod(pxPreference, "setTitle", XPLauncher.moduleResources!!.getString(R.string.app_name))
+				callMethod(pxPreference, "setSummary", XPLauncher.moduleResources!!.getString(R.string.xposed_desc))
 
-					setObjectField(PXPreference, "mOnClickListener", onClickListener)
+				val onClickListener = Proxy.newProxyInstance(
+					OnPreferenceClickListenerInterface.clazz!!.classLoader,
+					arrayOf(OnPreferenceClickListenerInterface.clazz),
+					PXClickListener(),
+				)
+				callMethod(pxPreference, "setOnPreferenceClickListener", onClickListener)
 
-					if (mNewSettings) {
-						callMethod(PXPreference, "setSummary", XPLauncher.moduleResources!!.getString(R.string.xposed_desc))
-						val PXPreferenceCategory = PreferenceCategoryClass.clazz!!.getConstructor(
-							Context::class.java,
-						).newInstance(mContext)
-
-						setObjectField(
-							PXPreferenceCategory,
-							"mPreferenceManager",
-							PreferenceManagerClass.clazz!!.getConstructor(Context::class.java).newInstance(mContext),
-						)
-						callMethod(PXPreferenceCategory, "setOrder", 9999)
-
-						@SuppressLint("DiscouragedApi")
-						val layoutID = mContext.resources.getIdentifier(
-							"settingslib_preference_category_no_title",
-							"layout",
-							mContext.packageName,
-						)
-
-						if (layoutID != 0) {
-							callMethod(PXPreferenceCategory, "setLayoutResource", layoutID)
-						}
-
-						callMethod(PXPreferenceCategory, "addPreference", PXPreference)
-
-						callMethod(param.args[0], "addPreference", PXPreferenceCategory)
-					} else {
-						callMethod(PXPreference, "setOrder", 9999)
-						callMethod(param.args[0], "addPreference", PXPreference)
-					}
+				val categoryClass = UntitledCategoryClass.clazz
+				if (categoryClass != null) {
+					val category = categoryClass.getConstructor(Context::class.java).newInstance(mContext)
+					callMethod(category, "setOrder", 9999)
+					// Attach the category to PreferenceScreen first so PreferenceGroup.addPreference
+					// propagates PreferenceManager before adding pxPreference into it.
+					callMethod(param.args[0], "addPreference", category)
+					callMethod(category, "addPreference", pxPreference)
+				} else {
+					callMethod(pxPreference, "setOrder", 9999)
+					callMethod(param.args[0], "addPreference", pxPreference)
 				}
 			}
 	}
