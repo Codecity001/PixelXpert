@@ -1,3 +1,18 @@
+**canary-550**
+- UDFPSManager: Fix background blur hiding and StateFlowImpl compatibility on Android 18 (#34)
+- UDFPSManager: Track all DeviceEntryIconViews and hide BackgroundBlurDrawable (#34, credits: PXN)
+- ScreenOffKeys: Preserve stock Wallet double-tap when power double-press is Default, resolve 4-arg launchAssistAction explicitly, read media_vol_steps via SystemProperties, and remove stale Wallet button remap entry (#34, credits: PXN)
+- KeyguardMods: Override lockscreen_behind_scrim_alpha instead of WallpaperManager.getWallpaperDimAmount (#34, credits: PXN)
+- EasyUnlock: Use 1-arg showPrimaryBouncer with fallback and drop legacy path (#34, credits: PXN)
+- QSTileGrid: Trigger SystemUI reload on landscape QQS rows preference update (#34, credits: PXN)
+- BatteryDataProvider: Fix wattage overflow and unit conversion in charging speed calculation (#34, credits: PXN)
+- CustomNavGestures: Use SystemUiProxy.onBackEvent with legacy fallback (#34, credits: PXN)
+- HomeDoubleTap: Hook WorkspaceTouchListener.onDoubleTapEvent directly while preserving haptic feedback (#34, credits: PXN)
+- TaskbarActivator: Remove duplicate taskBarMode preference read (#34, credits: PXN)
+- PXSettingsLauncher: Use UntitledPreferenceCategory and public Preference APIs (#34, credits: PXN)
+- PhoneWindowManager: Pass DEFAULT_DISPLAY to backKeyPress (#34, credits: PXN)
+- Hook Auditor: Add Android 18 Lockscreen/UDFPS checks and update HomeDoubleTap audit target (#34)
+
 **canary-549**
 - feat(ui): add animated PixelXpert splash icon and Settings hero header
 - Tap 7 times on PixelXpertIcon in settings page for HookAuditor
