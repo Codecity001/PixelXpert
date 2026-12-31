@@ -134,6 +134,18 @@ object XposedRuntime {
 		}
 	}
 
+	/**
+	 * Deoptimizes a method or constructor so ART does not inline short hooked callees.
+	 */
+	fun deoptimize(executable: Executable): Boolean {
+		val currentApi = api ?: return false
+		return try {
+			currentApi.deoptimize(executable)
+		} catch (_: Throwable) {
+			false
+		}
+	}
+
 	fun log(priority: Int, text: String, throwable: Throwable? = null) {
 		val currentApi = api
 		if (currentApi != null) {

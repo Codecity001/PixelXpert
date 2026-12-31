@@ -337,8 +337,20 @@
 
     <!-- Package manager -->
     <string name="pm_bypass_signature_title">Bypass package signature check</string>
+    <string name="pm_bypass_signature_summary">Allow installing app updates signed with a different signature than the installed version</string>
     <string name="pm_allow_downgrade_title">Allow app downgrade</string>
+    <string name="pm_allow_downgrade_summary">Allow installing an older version of an app over a newer one without uninstalling</string>
     <string name="auto_off_five_minutes">Enabled for the next 5 minutes</string>
+    <string name="pm_mode_persistent">Always enabled (Persistent)</string>
+    <string name="pm_duration_dialog_prompt">Choose how long to keep this enabled:</string>
+    <string name="pm_duration_five_minutes">5 minutes</string>
+    <string name="pm_duration_persistent">Persistent</string>
+    <string name="pm_bypass_dev_verification_title">Bypass developer verification</string>
+    <string name="pm_bypass_dev_verification_summary">Skip Android Developer Verification checks and 24-hour wait periods when sideloading apps</string>
+    <string name="pm_bypass_incall_install_title">Allow app installs &amp; accessibility during calls</string>
+    <string name="pm_bypass_incall_install_summary">Bypass Android\'s in-call scam protection that blocks sideloading and accessibility grants during a phone call</string>
+    <string name="pm_bypass_play_protect_scan_title">Skip Play Protect scan on install</string>
+    <string name="pm_bypass_play_protect_scan_summary">Bypass Google Play Protect\'s pre-install scan prompt (\"Install without scanning\") when installing apps</string>
 
     <!--Miscellaneous section related-->
     <string name="launcher_section">Launcher options</string>

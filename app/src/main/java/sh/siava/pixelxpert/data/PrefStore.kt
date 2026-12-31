@@ -67,7 +67,15 @@ class PrefStore(context: Context) {
 
 	fun getString(key: String, default: String? = null): String? = prefs.getString(key, default)
 
-	fun getBoolean(key: String, default: Boolean = false): Boolean = prefs.getBoolean(key, default)
+	fun getBoolean(key: String, default: Boolean = false): Boolean = try {
+		prefs.getBoolean(key, default)
+	} catch (_: ClassCastException) {
+		when (prefs.getString(key, null)) {
+			"true" -> true
+			"false" -> false
+			else -> default
+		}
+	}
 
 	fun getFloat(key: String, default: Float = 0f): Float = prefs.getFloat(key, default)
 
