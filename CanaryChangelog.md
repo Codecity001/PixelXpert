@@ -1,3 +1,10 @@
+**canary-551**
+- PackageManager: Add option to bypass Android Developer Verification checks and 24-hour sideloading wait periods
+- PackageManager: Add option to bypass Android 16+ in-call scam protection blocking sideloading and accessibility grants during phone calls
+- PackageManager: Add option to skip Google Play Protect's pre-install scan prompt ("Install without scanning")
+- PackageManager / UI: Unify all five Package Manager options as switches with a Material 3 dialog to choose between 5-minute auto-off and Persistent modes
+- Hook Auditor: Add Framework audit targets for PackageInstallerSession, VerifyingSession, and Permission APEX EnhancedConfirmationService
+  
 **canary-550**
 - UDFPSManager: Fix background blur hiding and StateFlowImpl compatibility on Android 18 (#34)
 - UDFPSManager: Track all DeviceEntryIconViews and hide BackgroundBlurDrawable (#34, credits: PXN)
