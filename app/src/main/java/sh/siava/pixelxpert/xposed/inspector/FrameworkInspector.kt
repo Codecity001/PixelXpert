@@ -168,6 +168,78 @@ object FrameworkInspector {
 		frameworkItems.add(
 			InspectionUtils.checkMethod(
 				loader,
+				"com.android.server.pm.PackageInstallerSession",
+				"shouldUseVerificationService",
+				"PackageInstallerSession#shouldUseVerificationService (Developer Verification Bypass)",
+				utilized = true,
+			),
+		)
+
+		frameworkItems.add(
+			InspectionUtils.checkMethod(
+				loader,
+				"com.android.server.pm.PackageInstallerSession",
+				"startDeveloperVerificationSession",
+				"PackageInstallerSession#startDeveloperVerificationSession (Developer Verification Deopt)",
+				utilized = true,
+			),
+		)
+
+		frameworkItems.add(
+			InspectionUtils.checkMethod(
+				loader,
+				"com.android.server.pm.VerifyingSession",
+				"isVerificationEnabled",
+				"VerifyingSession#isVerificationEnabled (Play Protect Scan Bypass)",
+				utilized = true,
+			),
+		)
+
+		frameworkItems.add(
+			InspectionUtils.checkMethod(
+				loader,
+				"com.android.server.pm.VerifyingSession",
+				"sendPackageVerificationRequest",
+				"VerifyingSession#sendPackageVerificationRequest (Play Protect Scan Deopt)",
+				utilized = true,
+			),
+		)
+
+		val ecmLoader = try {
+			val binder = ReflectedClass.ofIfPossible("android.os.ServiceManager")
+				.callStaticMethod("getService", "ecm_enhanced_confirmation")
+			if (binder != null && binder.javaClass.name != "android.os.BinderProxy") {
+				binder.javaClass.classLoader
+			} else {
+				null
+			}
+		} catch (_: Throwable) {
+			null
+		} ?: loader
+
+		frameworkItems.add(
+			InspectionUtils.checkMethod(
+				ecmLoader,
+				"com.android.ecm.EnhancedConfirmationService\$CallTracker",
+				"isUntrustedCallOngoing",
+				"EnhancedConfirmationService\$CallTracker#isUntrustedCallOngoing (In-Call Install Bypass)",
+				utilized = true,
+			),
+		)
+
+		frameworkItems.add(
+			InspectionUtils.checkMethod(
+				ecmLoader,
+				"com.android.ecm.EnhancedConfirmationService\$Stub",
+				"getGlobalProtectionReason",
+				"EnhancedConfirmationService\$Stub#getGlobalProtectionReason (In-Call Install Bypass)",
+				utilized = true,
+			),
+		)
+
+		frameworkItems.add(
+			InspectionUtils.checkMethod(
+				loader,
 				"com.android.server.wm.DisplayRotation",
 				"rotationForOrientation",
 				"DisplayRotation#rotationForOrientation (Screen Rotation 180°)",

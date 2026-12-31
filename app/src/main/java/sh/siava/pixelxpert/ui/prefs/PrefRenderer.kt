@@ -39,9 +39,11 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -864,6 +866,14 @@ private fun IconChevron() {
 
 private const val PLE_PACKAGE = "com.drdisagree.pixellauncherenhanced"
 
+private val PM_DURATION_SWITCH_KEYS = setOf(
+	"PM_AllowMismatchedSignature",
+	"PM_AllowDowngrade",
+	"PM_BypassDeveloperVerification",
+	"PM_BypassInCallInstallBlock",
+	"PM_BypassPlayProtectScan",
+)
+
 private fun isPleInstalled(context: Context): Boolean = runCatching {
 	context.packageManager.getApplicationInfo(PLE_PACKAGE, 0).enabled
 }.getOrDefault(false)
@@ -884,8 +894,11 @@ private fun SwitchItem(node: SwitchPref, store: PrefStore) {
 
 	val enabled = enabledBy(store, node)
 	val checked = (store.read(node) ?: node.default) == "true"
+	val isPmDurationPref = node.key in PM_DURATION_SWITCH_KEYS
+	val isPmPersistent = isPmDurationPref && store.getBoolean(node.key + "_Persistent", false)
 
 	val summaryRes = when {
+		isPmDurationPref && checked -> if (isPmPersistent) R.string.pm_mode_persistent else R.string.auto_off_five_minutes
 		node.summaryOn != 0 && checked -> node.summaryOn
 		node.summaryOff != 0 && !checked -> node.summaryOff
 		else -> node.summary
@@ -897,6 +910,7 @@ private fun SwitchItem(node: SwitchPref, store: PrefStore) {
 	// re-arming the periodic NTP query.
 	var iconFlip by remember { mutableStateOf<Boolean?>(null) }
 	var showPleClearAllWarning by remember { mutableStateOf(false) }
+	var showPmDurationDialog by remember { mutableStateOf(false) }
 
 	val write = { value: String ->
 		store.write(node, value)
@@ -908,7 +922,12 @@ private fun SwitchItem(node: SwitchPref, store: PrefStore) {
 	}
 
 	val onToggle = { newChecked: Boolean ->
-		if (newChecked && node.key == "RecentClearAllReposition" && isPleInstalled(context)) {
+		if (newChecked && isPmDurationPref) {
+			showPmDurationDialog = true
+		} else if (!newChecked && isPmDurationPref) {
+			store.putBoolean(node.key + "_Persistent", false)
+			write("false")
+		} else if (newChecked && node.key == "RecentClearAllReposition" && isPleInstalled(context)) {
 			showPleClearAllWarning = true
 		} else {
 			write(newChecked.toString())
@@ -928,10 +947,64 @@ private fun SwitchItem(node: SwitchPref, store: PrefStore) {
 				enabled = enabled,
 			)
 		},
-		modifier = Modifier
-			.fillMaxWidth()
-			.clickable(enabled = enabled) { onToggle(!checked) },
+		modifier = if (isPmDurationPref) {
+			Modifier.fillMaxWidth()
+		} else {
+			Modifier
+				.fillMaxWidth()
+				.clickable(enabled = enabled) { onToggle(!checked) }
+		},
 	)
+
+	if (showPmDurationDialog) {
+		AlertDialog(
+			onDismissRequest = { showPmDurationDialog = false },
+			title = { Text(titleText(node)) },
+			text = {
+				Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+					if (node.summary != 0) {
+						Text(
+							text = stringResource(node.summary),
+							style = MaterialTheme.typography.bodyMedium,
+						)
+					}
+					Text(
+						text = stringResource(R.string.pm_duration_dialog_prompt),
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+					Row(
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(top = 4.dp),
+						horizontalArrangement = Arrangement.spacedBy(10.dp),
+					) {
+						FilledTonalButton(
+							modifier = Modifier.weight(1f),
+							onClick = {
+								showPmDurationDialog = false
+								store.putBoolean(node.key + "_Persistent", true)
+								write("true")
+							},
+						) {
+							Text(stringResource(R.string.pm_duration_persistent))
+						}
+						Button(
+							modifier = Modifier.weight(1f),
+							onClick = {
+								showPmDurationDialog = false
+								store.putBoolean(node.key + "_Persistent", false)
+								write("true")
+							},
+						) {
+							Text(stringResource(R.string.pm_duration_five_minutes))
+						}
+					}
+				}
+			},
+			confirmButton = {},
+		)
+	}
 
 	if (showPleClearAllWarning) {
 		val pleLaunchIntent = remember(context) {
