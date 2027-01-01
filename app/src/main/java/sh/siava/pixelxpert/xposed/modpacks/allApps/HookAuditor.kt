@@ -11,6 +11,7 @@ import sh.siava.pixelxpert.Constants
 import sh.siava.pixelxpert.xposed.XPLauncher
 import sh.siava.pixelxpert.xposed.XposedModPack
 import sh.siava.pixelxpert.xposed.annotations.CommonModPack
+import sh.siava.pixelxpert.xposed.inspector.DialerInspector
 import sh.siava.pixelxpert.xposed.inspector.FrameworkInspector
 import sh.siava.pixelxpert.xposed.inspector.LauncherInspector
 import sh.siava.pixelxpert.xposed.inspector.SystemUIInspector
@@ -54,6 +55,8 @@ class HookAuditor(context: Context) : XposedModPack(context) {
 						}
 
 						Constants.LAUNCHER_PACKAGE -> LauncherInspector.inspect(PRParam.classLoader)
+
+						Constants.DIALER_PACKAGE -> DialerInspector.inspect(mContext, PRParam.classLoader)
 
 						else -> null
 					}

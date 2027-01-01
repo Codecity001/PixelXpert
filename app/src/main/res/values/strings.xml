@@ -441,7 +441,7 @@
     <string name="vibrate_on_call_drop_title">Vibrate when call disconnects</string>
     <string name="vibration_type_notification">Intensity defined by system notification vibration settings</string>
     <string name="dialer_mute_record_message_title">Remove call recording announcement</string>
-    <string name="dialer_mute_record_message_summary">Only applies to Google phone app with call recording enabled</string>
+    <string name="dialer_mute_record_message_summary">Silences call recording and Call Notes announcements in Google Phone</string>
     <string name="radio_force_volte_nr">Force VoLTE/NR in unsupported regions</string>
 
     <!-- Arrays strings -->
