@@ -508,4 +508,5 @@
     <string name="restart_now">立即重啟</string>
     <string name="watts">瓦特</string>
     <string name="fast_charging_threshold_title">快充閾值</string>
+    <string name="sb_padding_title">狀態列內邊距</string>
 </resources>

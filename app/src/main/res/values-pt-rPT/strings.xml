@@ -508,4 +508,5 @@
     <string name="restart_now">Reiniciar agora</string>
     <string name="watts">Watts</string>
     <string name="fast_charging_threshold_title">Limite de carregamento rápido</string>
+    <string name="sb_padding_title">Espaçamento na barra de estado</string>
 </resources>

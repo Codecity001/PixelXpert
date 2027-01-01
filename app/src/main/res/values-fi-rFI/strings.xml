@@ -508,4 +508,5 @@
     <string name="restart_now">Reboot now</string>
     <string name="watts">Watts</string>
     <string name="fast_charging_threshold_title">Fast charging threshold</string>
+    <string name="sb_padding_title">Tilapalkin täyttö</string>
 </resources>

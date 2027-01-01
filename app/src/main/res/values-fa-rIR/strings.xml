@@ -508,4 +508,5 @@
     <string name="restart_now">راه‌اندازی دوباره</string>
     <string name="watts">وات</string>
     <string name="fast_charging_threshold_title">آستانه شارژ سریع</string>
+    <string name="sb_padding_title">فاصله نوار وضعیت از لبه</string>
 </resources>

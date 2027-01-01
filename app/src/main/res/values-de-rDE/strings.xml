@@ -508,4 +508,5 @@
     <string name="restart_now">Neustarten</string>
     <string name="watts">Watt</string>
     <string name="fast_charging_threshold_title">Schnelle Ladeschwelle</string>
+    <string name="sb_padding_title">Statusleistenauffüllung</string>
 </resources>
