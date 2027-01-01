@@ -1,4 +1,12 @@
-# PixelXpertFork
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/pixelxpert_startup_dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset=".github/assets/pixelxpert_startup_light.svg" />
+    <img src=".github/assets/pixelxpert_startup_light.svg" alt="PixelXpertFork Startup Animation" width="144" height="144" />
+  </picture>
+</p>
+
+<h1 align="center">PixelXpertFork</h1>
 
 > Maintained fork of [siavash79/PixelXpert](https://github.com/siavash79/PixelXpert) (`sh.siava.pixelxpert`), combining modern Kotlin + Jetpack Compose (Material 3 Expressive) & LibXposed API 102 architecture with non-destructive upgrades, multi-root support, and Canary-exclusive customizations for Google Pixel devices.
 
@@ -28,7 +36,7 @@ PixelXpertFork offers extensive customizations across Android Framework, SystemU
 - **Navigation, Gestures & Pixel Launcher**: Native Recents "Clear all" pill (with optional fixed-width layout), real-time visual edge/zone indicators for gesture tuning, custom back & swipe-up actions, keyboard cursor control keys, gesture pill sizing/coloring, 3-button layout customization, Taskbar modes, home screen double-tap actions with haptics, forced themed icons, screen-off hardware key remapping, and face-up screen sleep.
 - **Notifications, Display & Power**: Expand/collapse-all notifications, heads-up auto-dismiss decay, ongoing notification controls, custom media volume steps, brightness range override, all screen rotations, cutout & desktop app-handle hiding, insecure screenshot/screen record, advanced power menu, and high-brightness flashlight.
 - **Phone & Dialer, Hotspot, Package Manager & Misc**: Call vibration, call recording announcement silencing, hotspot SSID/client/timeout/approval controls, Package Manager tweaks (downgrade, mismatched signatures, and configurable Off / 5-min / Persistent bypasses for Developer Verification, in-call install blocks, and Play Protect install scans), wireless ADB static port pinning, BAL-safe clipboard smart actions, NTP time sync, Settings entry injection, and App Clone enabler.
-- **Diagnostics & In-App Updater**: Live per-package Hook Status monitor with selective restarts, built-in single-pass Hook Auditor with Markdown export, and a streaming in-app updater that saves module zips to `Downloads` and installs directly via Magisk, KernelSU, or APatch.
+- **UI, Diagnostics & In-App Updater**: Custom bare-vector animated startup icon & Settings hero header (with Material You palette sync and a 7-tap Hook Audit easter egg), live per-package Hook Status monitor with selective restarts, built-in single-pass Hook Auditor with Markdown export, and a streaming in-app updater that saves module zips to `Downloads` and installs directly via Magisk, KernelSU, or APatch.
 
 ---
 
