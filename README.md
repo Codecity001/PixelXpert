@@ -87,8 +87,8 @@ You can switch between Stable and Canary at any time from the in-app **Update** 
 
 ## Translations
 
-[![Crowdin](https://badges.crowdin.net/aospmods/localized.svg)](https://crowdin.com/project/aospmods)  
-Want to help translate PixelXpert to your language? Visit [Crowdin](https://crowdin.com/project/aospmods).
+[![Crowdin](https://badges.crowdin.net/pixelxpertfork/localized.svg)](https://crowdin.com/project/pixelxpertfork)  
+Want to help translate PixelXpertFork to your language? Visit [Crowdin](https://crowdin.com/project/pixelxpertfork).
 
 ---
 

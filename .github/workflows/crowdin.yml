@@ -1,0 +1,52 @@
+name: Crowdin Sync
+
+on:
+  push:
+    branches: [ "canary" ]
+    paths:
+      - 'app/src/main/res/values/strings.xml'
+  schedule:
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+    inputs:
+      upload_sources:
+        description: 'Upload source strings (values/strings.xml) to Crowdin'
+        type: boolean
+        default: true
+      upload_translations:
+        description: 'Upload existing local translations to seed Crowdin (use once for initial import)'
+        type: boolean
+        default: false
+      download_translations:
+        description: 'Download translations from Crowdin and open a PR'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  synchronize-with-crowdin:
+    name: Synchronize with Crowdin
+    if: github.repository_owner == 'Codecity001'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Crowdin Action
+        uses: crowdin/github-action@v2
+        with:
+          upload_sources: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.upload_sources) }}
+          upload_translations: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_translations }}
+          download_translations: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.download_translations) }}
+          localization_branch_name: l10n_canary
+          create_pull_request: true
+          pull_request_title: 'l10n: New Crowdin translations'
+          pull_request_body: 'New Crowdin translations submitted by GitHub Action.'
+          pull_request_base_branch_name: canary
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}

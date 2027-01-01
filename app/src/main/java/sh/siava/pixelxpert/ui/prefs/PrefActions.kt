@@ -23,7 +23,7 @@ import sh.siava.pixelxpert.util.NTPTimeSyncer
 internal val externalLinks: Map<String, String> = mapOf(
 	"GitHubRepo" to "https://github.com/Codecity001/PixelXpert",
 	"TelegramGroup" to "https://t.me/PixelXpert_Github",
-	"CrowdinProject" to "https://pixelxpert.siava.sh/translate",
+	"CrowdinProject" to "https://crowdin.com/project/pixelxpertfork",
 	"UsageWiki" to "https://pixelxpert.siava.sh/wiki",
 )
 
