@@ -1,3 +1,8 @@
+**canary-552**
+- Dialer: Silence Call Notes and call recording announcements via AudioCaptureDisclaimerController with an R8-proof multi-DEX resolver and silent WAV substitution, while retaining legacy fallback (#36)
+- Hook Auditor: Add DialerInspector to report resolved Google Dialer hook targets (#36)
+- Translations: Sync shared translations across 28 locales (credits: PXN) and switch in-app translation link to the PixelXpertFork Crowdin project
+
 **canary-551**
 - PackageManager: Add option to bypass Android Developer Verification checks and 24-hour sideloading wait periods
 - PackageManager: Add option to bypass Android 16+ in-call scam protection blocking sideloading and accessibility grants during phone calls
