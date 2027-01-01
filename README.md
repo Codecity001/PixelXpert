@@ -1,96 +1,113 @@
-### For Pixel Stock Android 12 and 13 (Up to Nov 2022 - AOSP 13R8):  
-[![Latest Release for A12 & A13 up to Nov 2022](https://img.shields.io/badge/Download-v2.4.1-blue)](https://github.com/Codecity001/PixelXpert/releases/tag/v2.4.1)  
+# PixelXpertFork
 
-### For Pixel Stock Android 13 (Dec 2022) to Android 16 (June 2025):  
-[![Latest Release A13 up to A16](https://img.shields.io/badge/Download-v4.3.0-blue)](https://github.com/Codecity001/PixelXpert/releases/tag/v4.3.0)  
+> Maintained fork of [siavash79/PixelXpert](https://github.com/siavash79/PixelXpert) (`sh.siava.pixelxpert`), combining modern Kotlin + Jetpack Compose (Material 3 Expressive) & LibXposed API 102 architecture with non-destructive upgrades, multi-root support, and Canary-exclusive customizations for Google Pixel devices.
 
-### For Pixel Stock Android 16 QPR1 and newer:  
-[![Latest Release](https://img.shields.io/github/v/release/Codecity001/PixelXpert?color=green&include_prereleases&label=Download%20Latest%20Stable)](https://github.com/Codecity001/PixelXpert/releases/latest)
+### For Pixel Stock Android 17 (API 37) and newer:
+[![Latest Stable Release](https://img.shields.io/github/v/release/Codecity001/PixelXpert?color=green&include_prereleases&label=Download%20Latest%20Stable)](https://github.com/Codecity001/PixelXpert/releases/latest)
 [![Latest Canary Release](https://img.shields.io/badge/Download%20Latest-Canary-blue)](https://github.com/Codecity001/PixelXpert/releases/tag/canary_builds)
-
 ![Downloads - Stable channel](https://img.shields.io/github/downloads/Codecity001/PixelXpert/total?color=red&label=Downloads%20-%20Stable%20Channel)
 
+### For Older Pixel Stock Builds:
+- **Android 16 QPR1 – QPR3 (API 36):** [![v6.0.9](https://img.shields.io/badge/Download-v6.0.9-blue)](https://github.com/Codecity001/PixelXpert/releases/tag/v6.0.9)
+- **Android 13 (Dec 2022) – Android 16 (June 2025):** [![v4.3.0](https://img.shields.io/badge/Download-v4.3.0-blue)](https://github.com/siavash79/PixelXpert/releases/tag/v4.3.0)
+- **Android 12 / 12.1 – Android 13 (up to Nov 2022):** [![v2.4.1](https://img.shields.io/badge/Download-v2.4.1-blue)](https://github.com/siavash79/PixelXpert/releases/tag/v2.4.1)
 
 ![Header Image](https://github.com/Codecity001/PixelXpert/blob/canary/.github/PixelXpert_Banner_1280.jpg?raw=true)
 
-This is a mixed Xposed+Magisk module, which is made to allow customizations that are not originally designed in AOSP (Android Open Source Project). Please read thorough below before reaching to download links
-<hr>
+PixelXpertFork is a mixed **Xposed + Magisk/KernelSU/APatch** module that brings deep, system-level customizations to Google Pixel stock firmware without requiring a custom ROM. Please read the compatibility and installation sections carefully before downloading.
 
-### **Features:**
-Currently, PixelXpertFork offers customizations on different aspects of system framework and SystemUI, including:
-- Status bar
-- Quick Settings panel
-- Lock screen
-- Notifications
-- Gesture Navigations
-- Phone & Dialer
-- Hotspot
-- Package Manager
-- Screen properties
-<hr>
+---
 
-### **Compatibility:**
-PixelXpertFork is ONLY compatible with pixel stock firmware on Google Pixel devices. Any custom ROM (including PE, PE plus, pixel plus ui and etc) or stock ROM outside stock pixel firmware on Google pixel devices (e.g. OneUI on Samsung, MIUI on Xiaomi and etc) is not supported and may not be fully (or even at all) compatible.
+## Features
 
-Here is the compatibility chart according to different android versions and QPRs:
+PixelXpertFork offers extensive customizations across Android Framework, SystemUI, Pixel Launcher, Settings, and Google Dialer, all configured through a Material 3 Expressive Jetpack Compose app with fuzzy search:
 
-- Android 12/12.1 and 13 (up to Nov 2022): [final version: v2.4.1](https://github.com/Codecity001/PixelXpert/releases/tag/v2.4.1).
-- Android 13 stable QPR3 to Android 16 (June 2022): [final version: v.4.3.0](https://github.com/Codecity001/PixelXpert/releases/tag/v4.3.0).
-- Android 16 stable QPR1 and newer: [latest stable version](https://github.com/Codecity001/PixelXpert/releases/latest)
-<hr>
+- **Status Bar**: Multi-row status bar & icon layout, Compose/legacy clock positioning, date formatting, colors & hardware `RenderEffect` shadow/outline, portrait/landscape/cutout & shade-header padding, height scaling, battery bar, live network traffic & usage statistics, VoLTE/VoWiFi indicators, per-area icon hiding, double-tap to sleep, and long-press app switching.
+- **Quick Settings**: Custom QS/QQS grid rows & columns (portrait & landscape), live QS layout refresh without restarting SystemUI, customizable brightness/tile layout order, dual-icon adaptive brightness toggle, tile label scaling, one-finger pulldown/pullup, custom footer text, and built-in QS tiles (Caffeine, High-Brightness Flashlight, Volume).
+- **Lock Screen & Security**: UDFPS icon/circle & background blur hiding, synchronous Compose PIN scrambler, Easy Unlock, fingerprint while dozing, AOD notification icon limit scaling, keyguard dim & charging info, lock screen QS/power menu protection, double-tap to sleep, hold-screen torch, and custom carrier text.
+- **Navigation, Gestures & Pixel Launcher**: Native Recents "Clear all" pill (with optional fixed-width layout), real-time visual edge/zone indicators for gesture tuning, custom back & swipe-up actions, keyboard cursor control keys, gesture pill sizing/coloring, 3-button layout customization, Taskbar modes, home screen double-tap actions with haptics, forced themed icons, screen-off hardware key remapping, and face-up screen sleep.
+- **Notifications, Display & Power**: Expand/collapse-all notifications, heads-up auto-dismiss decay, ongoing notification controls, custom media volume steps, brightness range override, all screen rotations, cutout & desktop app-handle hiding, insecure screenshot/screen record, advanced power menu, and high-brightness flashlight.
+- **Phone & Dialer, Hotspot, Package Manager & Misc**: Call vibration, call recording announcement silencing, hotspot SSID/client/timeout/approval controls, Package Manager tweaks (downgrade, mismatched signatures, and configurable Off / 5-min / Persistent bypasses for Developer Verification, in-call install blocks, and Play Protect install scans), wireless ADB static port pinning, BAL-safe clipboard smart actions, NTP time sync, Settings entry injection, and App Clone enabler.
+- **Diagnostics & In-App Updater**: Live per-package Hook Status monitor with selective restarts, built-in single-pass Hook Auditor with Markdown export, and a streaming in-app updater that saves module zips to `Downloads` and installs directly via Magisk, KernelSU, or APatch.
 
-### **Prerequisites:**
-- Compatible ROM (see Compatibility text above)
-- Device Rooted with Magisk 24.2+ or KSU
-- LSPosed (Zygisk Version preferred) (For Android 14+ use [LSPosed fork by JingMatrix](https://github.com/JingMatrix/LSPosed/releases))
-<hr>
+---
 
-### **How to install:**
-- Download the stable magisk module according to your firmware as mentioned above 
-- Install in magisk/KSU
-- Reboot (no bootloops are expected)
-- Open PixelXpertFork app and apply changes
+## Compatibility
 
-P.S. For KSU, there is an extra step of granting root access to PixelXpertFork as it doesn't request automatically as in Magisk
-<hr>
+PixelXpertFork is **ONLY compatible with stock Pixel firmware on Google Pixel devices (`arm64-v8a`)**. Custom ROMs (LineageOS, Pixel Experience, etc.) and non-Pixel stock ROMs (OneUI, HyperOS, etc.) are not supported.
 
-### **Release Variants:**  
-The module is also released in 2 flavors with different manual download and update procedures. But both can utilize automated updates through magisk manager, or through in-app updater (for canary, updates will not count against the module's download count).
+| Pixel Stock Android Version | Recommended Version |
+| :--- | :--- |
+| **Android 17 (API 37) and newer** | [Latest Stable](https://github.com/Codecity001/PixelXpert/releases/latest) or [Latest Canary](https://github.com/Codecity001/PixelXpert/releases/tag/canary_builds) |
+| **Android 16 QPR1 – QPR3 (API 36)** | [v6.0.9](https://github.com/Codecity001/PixelXpert/releases/tag/v6.0.9) |
+| **Android 13 (Dec 2022) – Android 16 (June 2025)** | [v4.3.0](https://github.com/siavash79/PixelXpert/releases/tag/v4.3.0) |
+| **Android 12 / 12.1 – Android 13 (up to Nov 2022)** | [v2.4.1](https://github.com/siavash79/PixelXpert/releases/tag/v2.4.1) |
 
-<ins>Stable release:</ins> 
-- Manual Install/Update: through repository's Github release page (link below) AND through in-app updater
+---
 
-<ins>Canary release:</ins>
-- Manual Install/Update: through repository's Releases/Actions page (latest canary version is available [here](https://github.com/Codecity001/PixelXpert/releases/tag/canary_builds))
+## Prerequisites
 
-*No matter which flavor you're on, you can always switch to the other one with in-app updater
-<hr>
+- **Compatible Device & ROM**: Google Pixel running stock firmware matching the table above.
+- **Root Manager**: **Magisk 25.0+**, **KernelSU (KSU)**, or **APatch**.
+- **Xposed Framework**: **LSPosed with LibXposed API 102 support** (e.g., [Vector / JingMatrix LSPosed](https://github.com/JingMatrix/Vector/releases) or closed-source LSPosed builds supporting API 102).
 
-### **Translations:**  
+> **Note for KernelSU / APatch users:** PixelXpertFork installs as a standard user app and does **not** require a systemless overlay metamodule (such as Mountify or NoMount). Upgrades from legacy system-app installs automatically back up and restore your preferences.
+
+---
+
+## How to Install
+
+1. Download the module zip matching your Android version from the links above.
+2. Flash the zip in **Magisk**, **KernelSU**, or **APatch**.
+3. **KernelSU / APatch only:** Manually grant root access to **PixelXpertFork** in your root manager (Magisk grants it automatically).
+4. Open **LSPosed**, enable **PixelXpertFork**, and verify its scopes are active (`SystemUI`, `Pixel Launcher`, `System Framework`, `Settings`, and `Google Dialer`).
+5. Reboot your device.
+6. Open **PixelXpertFork**, verify hooks in the **Hooks** tab, and apply your customizations.
+
+---
+
+## Release Channels
+
+PixelXpertFork is distributed in two channels, both supporting automated updates through the **in-app updater** and your root manager:
+
+- **Stable**: Published on the [GitHub Releases](https://github.com/Codecity001/PixelXpert/releases/latest) page and available in-app.
+- **Canary**: Rolling builds with the latest features and fixes, published under [`canary_builds`](https://github.com/Codecity001/PixelXpert/releases/tag/canary_builds) and via GitHub Actions.
+
+You can switch between Stable and Canary at any time from the in-app **Update** screen.
+
+---
+
+## Translations
+
 [![Crowdin](https://badges.crowdin.net/aospmods/localized.svg)](https://crowdin.com/project/aospmods)  
-Want to help translate PixelXpertFork to your language? Visit [Crowdin](https://crowdin.com/project/aospmods)
-<hr>
+Want to help translate PixelXpert to your language? Visit [Crowdin](https://crowdin.com/project/aospmods).
 
-### **Donations:**
-This project is open source and free for usage, build or copy. However, if you really feel like it, you can donate to your favorite charity on our behalf, or help funding education for children in need, at [Child Foundation](https://mycf.childfoundation.org/s/donate)
-<hr>
+---
 
-### **Credits / Thanks:**
+## Donations
+
+This project is open source and free to use, build, or fork. If you would like to give back, please consider donating to your favorite charity or helping fund education for children in need at [Child Foundation](https://mycf.childfoundation.org/s/donate).
+
+---
+
+## Credits / Thanks
+
 - Android Team
-- @topjohnwu for Magisk
-- @rovo89 for Xposed
-- Team LSPosed
-- apsun@github for remote-preferences
-- @nijel8 for double-tap to wake
+- [@topjohnwu](https://github.com/topjohnwu) for Magisk
+- [@rovo89](https://github.com/rovo89) for Xposed
+- Team LSPosed & [@JingMatrix](https://github.com/JingMatrix)
+- [@apsun](https://github.com/apsun) for remote-preferences
+- [@nijel8](https://github.com/nijel8) for double-tap to wake
+- [@anirudhgupta109](https://github.com/anirudhgupta109) for PixelXpert-Next
+- [@Mahmud0808](https://github.com/Mahmud0808) (UI design & Pixel Launcher Enhanced inspiration)
 
+**Graphic design:**
+- JstormZx@Telegram (Icon and Banner)
+- RKBDI@Telegram (Icon)
 
-**UI design:**  
-- @Mahmud0808  
+**Original authors:**
+- [@siavash79](https://github.com/siavash79) & [@ElTifo](https://github.com/ElTifo)
 
-**Graphic design:**  
-- JstormZx@Telegram (Icon and Banner) 
-- RKBDI@Telegram  (Icon)
+**Fork maintainer:**
+- [@Codecity001](https://github.com/Codecity001)
 
-**Brought to you by:**
-@siavash79 & @ElTifo
-<hr>
